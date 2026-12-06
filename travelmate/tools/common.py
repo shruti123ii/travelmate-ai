@@ -21,17 +21,22 @@ class ToolError(Exception):
     """A readable error message the agent can understand and pass on."""
 
 
+def spend_api_call() -> None:
+    """Count one outside API call, or refuse if this session's budget is used up."""
+    global _calls_made
+    if _calls_made >= MAX_API_CALLS:
+        raise ToolError("API call limit for this session reached. Restart the app to continue.")
+    _calls_made += 1
+
+
 def get_json(url: str, params: dict | None = None) -> dict:
     """GET a URL and return JSON. Never puts the URL (and so any API key) in error text."""
-    global _calls_made
     key = (url, tuple(sorted((params or {}).items())))
     hit = _cache.get(key)
     if hit and time.time() - hit[0] < CACHE_SECONDS:
         return hit[1]
 
-    if _calls_made >= MAX_API_CALLS:
-        raise ToolError("API call limit for this session reached. Restart the app to continue.")
-    _calls_made += 1
+    spend_api_call()
     response = None
     for attempt in range(2):   # try twice before giving up
         try:

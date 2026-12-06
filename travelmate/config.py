@@ -17,6 +17,28 @@ GEOAPIFY_API_KEY = os.getenv("GEOAPIFY_API_KEY", "").strip()
 # Safety limits for the agent (used in Phase 4)
 MAX_AGENT_STEPS = 15     # most tool-calling rounds per request
 MAX_TOOL_CALLS = 30        # most total tool calls per request
+BOOKING_MODE = "test"      # only test bookings: mock, or Duffel TEST mode. Never real ones.
+
+# Duffel (Phase 10). Only TEST tokens (duffel_test_...) are accepted; live tokens are refused.
+DUFFEL_ACCESS_TOKEN = os.getenv("DUFFEL_ACCESS_TOKEN", "").strip()
+# Duffel Stays (hotels) needs access approved by Duffel, so it is switched on separately.
+DUFFEL_STAYS_ENABLED = os.getenv("DUFFEL_STAYS_ENABLED", "false").strip().lower() in ("1", "true", "yes")
+
+
+def duffel_status() -> str:
+    """'test' (usable), 'missing' (no token: use sample data) or 'refused_live' (live token: not allowed)."""
+    token = DUFFEL_ACCESS_TOKEN
+    if not token or "your_duffel" in token:
+        return "missing"
+    return "test" if token.startswith("duffel_test_") else "refused_live"
+
+
+def flight_provider() -> str:
+    return "duffel" if duffel_status() == "test" else "mock"
+
+
+def hotel_provider() -> str:
+    return "duffel" if duffel_status() == "test" and DUFFEL_STAYS_ENABLED else "mock"
 
 
 def groq_key_is_set() -> bool:

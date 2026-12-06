@@ -33,6 +33,7 @@ required = [
     "travelmate/budget.py", "travelmate/itinerary.py",
     "travelmate/tools/flights.py", "travelmate/tools/hotels.py",
     "travelmate/tools/places.py", "travelmate/tools/weather.py",
+    "travelmate/__init__.py", "travelmate/tools/__init__.py", "travelmate/tools/duffel.py",
 ]
 missing = [p for p in required if not (ROOT / p).exists()]
 report(not missing, "All project files exist" if not missing else f"Missing files: {missing}")
@@ -49,5 +50,18 @@ try:
 except Exception as exc:
     report(False, f"Could not load config: {exc}")
 
+# 6. Optional: Duffel test mode (Phase 10). Missing is fine; a live token is not.
+try:
+    status = config.duffel_status()
+    if status == "test":
+        print("[INFO] Duffel TEST token found: flights use Duffel test mode"
+              + (" and hotels use Duffel Stays." if config.DUFFEL_STAYS_ENABLED else "; hotels use sample data."))
+    elif status == "missing":
+        print("[INFO] No DUFFEL_ACCESS_TOKEN: flights and hotels use sample data (that's fine).")
+    else:
+        report(False, "DUFFEL_ACCESS_TOKEN is a LIVE token. Use a test token (duffel_test_...) instead.")
+except Exception as exc:
+    report(False, f"Could not check the Duffel settings: {exc}")
+
 print()
-print("Setup looks good. Ready for Phase 2!" if all_ok else "Fix the [FAIL] items above, then run this again.")
+print("Setup looks good." if all_ok else "Fix the [FAIL] items above, then run this again.")

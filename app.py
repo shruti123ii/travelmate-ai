@@ -1,9 +1,10 @@
 """TravelMate AI - Streamlit frontend.  Run with:  streamlit run app.py"""
+import time
 from datetime import date, timedelta
 
 import streamlit as st
 
-from travelmate import config
+from travelmate import booking, config
 from travelmate.agent import Agent
 from travelmate.itinerary import render_markdown
 from travelmate.llm import LLMError
@@ -21,9 +22,12 @@ PREFERENCES = ["beaches", "nature", "museums and culture", "food and local cuisi
 if not config.groq_key_is_set():
     st.error("GROQ_API_KEY is missing. Add it to the .env file and restart the app.")
     st.stop()
+if config.duffel_status() == "refused_live":
+    st.error("DUFFEL_ACCESS_TOKEN is a LIVE token. This app only accepts TEST tokens (duffel_test_...), "
+             "so it is using sample flights and hotels instead.")
 
-for key, default in {"requests_used": 0, "answer": None, "history": None,
-                     "data": {}, "tool_log": [], "stopped": None}.items():
+for key, default in {"requests_used": 0, "answer": None, "history": None, "data": {},
+                     "tool_log": [], "stopped": None, "draft_ids": [], "bookings": []}.items():
     st.session_state.setdefault(key, default)
 
 
@@ -51,14 +55,14 @@ def run_and_store(message: str) -> None:
     st.session_state.requests_used += 1
     reset_call_counter()
     try:
-        with st.spinner("TravelMate is planning your trip... this can take up to a minute."):
+        with st.spinner("TravelMate is working on it... this can take up to a minute."):
             agent = Agent(build_tools(), system_prompt=TRAVEL_SYSTEM_PROMPT, verbose=False)
             result = agent.run(message, history=st.session_state.history)
     except (LLMError, RuntimeError) as exc:
         st.error(str(exc))
         return
 
-    # Keep only the questions and final answers as memory (small and cheap for follow-ups)
+    # Keep only questions and final answers as memory (small and cheap for follow-ups)
     st.session_state.history = [m for m in result.history
                                 if m["role"] in ("user", "assistant")
                                 and not m.get("tool_calls") and (m.get("content") or "").strip()]
@@ -69,6 +73,27 @@ def run_and_store(message: str) -> None:
         good = [c["result"] for c in result.tool_calls if c["name"] == name and c["ok"] and c.get("result")]
         if good:   # only replace old data when this run produced new data for the tool
             st.session_state.data[name] = good
+    for r in st.session_state.data.get("prepare_booking", []):   # drafts the assistant prepared
+        if r["draft_id"] not in st.session_state.draft_ids:
+            st.session_state.draft_ids.append(r["draft_id"])
+
+
+def prepare_picker(kind: str, results: list, label) -> None:
+    """A dropdown plus a button that creates a booking DRAFT (nothing is booked)."""
+    options = [o for r in results for o in r["options"]]
+    if not options:
+        return
+    labels = {label(o): o["id"] for o in options}
+    choice = st.selectbox(f"Choose a {kind} to prepare for booking", list(labels), key=f"pick_{kind}")
+    if st.button("Prepare booking (draft only)", key=f"prep_{kind}"):
+        try:
+            draft = booking.create_draft(labels[choice])
+            if draft.id not in st.session_state.draft_ids:
+                st.session_state.draft_ids.append(draft.id)
+            st.success(f"Draft {draft.id} created. Nothing is booked yet. "
+                       "Open the Bookings tab to review and confirm it.")
+        except booking.BookingError as exc:
+            st.error(str(exc))
 
 
 # ------------------------------------------------------------------ sidebar form
@@ -98,7 +123,7 @@ with st.sidebar:
     generate = st.button("Generate trip", type="primary", use_container_width=True)
     st.caption(f"Requests used: {st.session_state.requests_used}/{MAX_REQUESTS_PER_SESSION}")
 
-follow_up = st.chat_input("Ask for changes, e.g. 'make it cheaper' or 'add more food spots'",
+follow_up = st.chat_input("Ask for changes, or say e.g. 'book the 10:30 outbound flight'",
                           disabled=st.session_state.answer is None)
 
 # ------------------------------------------------------------------ handle actions
@@ -115,6 +140,7 @@ if generate:
             st.sidebar.error(p)
     else:
         st.session_state.history, st.session_state.data = None, {}   # a new trip starts fresh
+        st.session_state.draft_ids = []
         run_and_store(build_request({"days": int(days), "origin": origin.strip(),
                                      "destination": destination.strip(), "start": start,
                                      "travellers": int(travellers), "budget": budget,
@@ -125,9 +151,11 @@ elif follow_up:
 
 # ------------------------------------------------------------------ main area
 st.title("✈️ TravelMate AI")
-st.caption("An AI travel planner. It suggests plans only and never books or pays for anything.")
-st.info("**Flights and hotels are sample data** (mock prices, not real availability). "
-        "Weather and places come from real sources. Costs other than flights and hotels are estimates.")
+st.caption("An AI travel planner. Nothing is ever booked or paid for without your explicit approval.")
+SOURCE_TEXT = {"mock": "sample data", "duffel": "Duffel **test mode** (test airlines and made-up prices)"}
+st.info(f"**Flights:** {SOURCE_TEXT[config.flight_provider()]}. **Hotels:** {SOURCE_TEXT[config.hotel_provider()]}. "
+        "All bookings are **test bookings** (no real reservation, no real payment). "
+        "Weather and places come from real sources. Other costs are estimates.")
 
 if st.session_state.answer is None:
     st.markdown("👈 Fill in the form and press **Generate trip**.")
@@ -145,8 +173,8 @@ if budget_result:
     else:
         st.warning("This plan is over your budget. See the suggestions in the Summary or Cost tab.")
 
-tab_summary, tab_flights, tab_hotels, tab_plan, tab_cost, tab_weather = st.tabs(
-    ["Summary", "Flights", "Hotels", "Itinerary", "Cost breakdown", "Weather"])
+tab_summary, tab_flights, tab_hotels, tab_plan, tab_cost, tab_weather, tab_book = st.tabs(
+    ["Summary", "Flights", "Hotels", "Itinerary", "Cost breakdown", "Weather", "Bookings"])
 
 with tab_summary:
     if st.session_state.stopped != "finished":
@@ -161,12 +189,19 @@ with tab_flights:
     if not results:
         st.info("No flight results yet.")
     for r in results:
+        if not r["options"]:
+            st.write(r.get("note", "No flights found."))
+            continue
         first = r["options"][0]
         st.markdown(f"**{first['origin']} → {first['destination']}**, {first['date']}")
-        st.dataframe([{"Airline": o["airline"], "Departs": o["departure_time"], "Stops": o["stops"],
+        st.dataframe([{"Airline": o["airline"], "Departs": o["departure_time"],
+                       "Arrives": o.get("arrival_time", ""), "Stops": o["stops"],
                        "Per person": o["price_per_person"], "Total": o["total_price"],
                        "Currency": o["currency"]} for o in r["options"]], hide_index=True)
-        st.caption("⚠️ " + r["data_source"])
+        st.caption("⚠️ " + r["data_source"] + "  " + r.get("note", ""))
+    prepare_picker("flight", results, lambda o: (
+        f"{o['origin']} → {o['destination']} {o['date']} {o['departure_time']} "
+        f"{o['airline']} - {o['currency']} {o['total_price']:,.0f}"))
 
 with tab_hotels:
     results = data_for("search_hotels")
@@ -181,7 +216,9 @@ with tab_hotels:
                           for o in r["options"]], hide_index=True)
         else:
             st.write(r["note"])
-        st.caption("⚠️ " + r["data_source"])
+        st.caption("⚠️ " + r["data_source"] + "  " + r.get("note", ""))
+    prepare_picker("hotel", results, lambda o: (
+        f"{o['name']} - {o['currency']} {o['total_price']:,.0f} total"))
 
 with tab_plan:
     plans = data_for("create_itinerary")
@@ -220,3 +257,70 @@ with tab_weather:
             st.write(w.get("note", "No forecast."))
         st.caption(w["data_source"])
     st.caption("Places: Geoapify, © OpenStreetMap contributors. Weather: Open-Meteo.com.")
+
+with tab_book:
+    st.warning("**Test mode.** Confirming here creates a test booking only: no real reservation and no "
+               "real payment. Nothing is booked until you press the Confirm button yourself.")
+    if config.flight_provider() == "duffel":
+        st.caption("Traveller details are sent only to Duffel (test mode) to make the test booking. "
+                   "They are never sent to the AI model or written to the audit log.")
+    drafts = [d for d in (booking.get_draft(i) for i in st.session_state.draft_ids) if d]
+    pending = [d for d in drafts if d.status == "pending"]
+    if not drafts and not st.session_state.bookings:
+        st.info("No booking drafts yet. Ask the assistant (for example 'book the 10:30 outbound flight') "
+                "or use **Prepare booking** in the Flights and Hotels tabs.")
+
+    for d in pending:
+        with st.container(border=True):
+            st.markdown(f"**{d.title}**")
+            st.write(f"Total: **{d.currency} {d.total_price:,.0f}**  ·  Draft {d.id}  ·  "
+                     f"expires at {time.strftime('%H:%M', time.localtime(d.expires_at))}")
+            if d.provider == "duffel" and d.provider_currency != d.currency:
+                st.caption(f"Duffel charges exactly {d.provider_currency} {d.provider_total:,.2f} "
+                           f"(test balance). The {d.currency} amount is an approximate conversion.")
+            name = st.text_input("Lead traveller's full name", key=f"name_{d.id}")
+            email = st.text_input("Email address", key=f"email_{d.id}")
+            details = {"name": name, "email": email}
+            if d.travellers_needed:   # Duffel needs every traveller's details (sent only to Duffel)
+                details["phone_number"] = st.text_input("Phone number with country code",
+                                                        placeholder="+919876543210", key=f"phone_{d.id}")
+                details["travellers"] = []
+                for n in range(d.travellers_needed):
+                    st.markdown(f"Traveller {n + 1} (as on their ID)")
+                    c = st.columns(5 if d.kind == "flight" else 3)
+                    t = {"given_name": c[0].text_input("First name", key=f"gn_{d.id}_{n}"),
+                         "family_name": c[1].text_input("Last name", key=f"fn_{d.id}_{n}"),
+                         "born_on": c[2].date_input("Date of birth", value=None, key=f"dob_{d.id}_{n}",
+                                                    min_value=date(1900, 1, 1), max_value=date.today())}
+                    t["born_on"] = t["born_on"].isoformat() if t["born_on"] else ""
+                    if d.kind == "flight":
+                        t["title"] = c[3].selectbox("Title", booking.TITLES, key=f"ti_{d.id}_{n}")
+                        t["gender"] = c[4].selectbox("Gender", booking.GENDERS, key=f"ge_{d.id}_{n}",
+                                                     format_func={"m": "Male", "f": "Female"}.get)
+                    details["travellers"].append(t)
+            approved = st.checkbox(f"I have reviewed this and approve a TEST booking for "
+                                   f"{d.currency} {d.total_price:,.0f}.", key=f"ok_{d.id}")
+            b1, b2 = st.columns(2)
+            if b1.button("Confirm test booking", key=f"confirm_{d.id}", type="primary", disabled=not approved):
+                try:
+                    with st.spinner("Re-checking the price and placing the test booking..."):
+                        record = booking.confirm_booking(d.id, details, user_confirmed=approved)
+                    st.session_state.bookings.append(record)
+                    st.rerun()
+                except booking.BookingError as exc:
+                    st.error(str(exc))
+            if b2.button("Cancel draft", key=f"cancel_{d.id}"):
+                booking.cancel_draft(d.id)
+                st.rerun()
+
+    for d in drafts:
+        if d.status in ("expired", "cancelled", "price_changed", "unavailable"):
+            st.caption(f"{d.title}: {d.status.replace('_', ' ')}. Prepare a new draft if you still want it.")
+        elif d.status == "check_needed":
+            st.warning(f"{d.title}: we could not tell whether this test booking went through. "
+                       "Check Orders in your Duffel dashboard (test mode) before trying again.")
+
+    for rec in st.session_state.bookings:
+        st.success(f"✅ {rec['title']}  ·  {rec['currency']} {rec['total_price']:,.0f}  ·  "
+                   f"Confirmation {rec['confirmation_code']}")
+        st.caption(rec["notice"])
