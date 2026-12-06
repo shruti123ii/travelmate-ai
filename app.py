@@ -4,14 +4,14 @@ from datetime import date, timedelta
 
 import streamlit as st
 
-from travelmate import booking, config, llm
+from travelmate import booking, config, demo, llm, ui
 from travelmate.agent import Agent
-from travelmate.itinerary import render_markdown
 from travelmate.llm import LLMError
 from travelmate.toolkit import TRAVEL_SYSTEM_PROMPT, build_tools
 from travelmate.tools.common import ToolError, geocode_city, reset_call_counter
 
 st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide")
+st.markdown(ui.styles(), unsafe_allow_html=True)
 
 MAX_REQUESTS_PER_SESSION = 10   # protects your free API quota
 PREFERENCES = ["beaches", "nature", "museums and culture", "food and local cuisine", "nightlife",
@@ -20,8 +20,7 @@ PREFERENCES = ["beaches", "nature", "museums and culture", "food and local cuisi
 
 # ------------------------------------------------------------------ setup
 if not config.groq_key_is_set():
-    st.error("GROQ_API_KEY is missing. Add it to the .env file and restart the app.")
-    st.stop()
+    st.warning("GROQ_API_KEY is missing, so only demo mode works. Add the key to .env and restart the app.")
 if config.duffel_status() == "refused_live":
     st.error("DUFFEL_ACCESS_TOKEN is a LIVE token. This app only accepts TEST tokens (duffel_test_...), "
              "so it is using sample flights and hotels instead.")
@@ -30,7 +29,8 @@ if config.liteapi_status() == "refused_live":
              "so it is not using LiteAPI.")
 
 for key, default in {"requests_used": 0, "answer": None, "history": None, "data": {},
-                     "tool_log": [], "stopped": None, "draft_ids": [], "bookings": []}.items():
+                     "tool_log": [], "stopped": None, "draft_ids": [], "bookings": [],
+                     "destination": "Panaji, Goa, India", "hero_start": 0, "is_demo": False}.items():
     st.session_state.setdefault(key, default)
 
 
@@ -107,16 +107,19 @@ def prepare_picker(kind: str, results: list, label) -> None:
 
 # ------------------------------------------------------------------ sidebar form
 with st.sidebar:
+    st.markdown('<div id="plan"></div>', unsafe_allow_html=True)
     st.header("Plan your trip")
-    destination = st.text_input("Destination", value="Panaji, Goa, India",
+    st.markdown('<div class="tm-side-sub">Fill this in, or pick a destination card on the right.</div>',
+                unsafe_allow_html=True)
+    destination = st.text_input("📍 Destination", key="destination",
                                 help="Use 'City, Region, Country' for the best match.")
     if destination.strip():
         try:
             st.caption(f"📍 Resolved to: {geocode_city(destination)[2]}")
         except (ToolError, RuntimeError):
             st.caption("⚠️ Could not locate this place. Try 'City, Region, Country'.")
-    origin = st.text_input("Departure city", value="Pune, Maharashtra, India")
-    start = st.date_input("Start date", value=date.today() + timedelta(days=7),
+    origin = st.text_input("🛫 Departure city", value="Pune, Maharashtra, India")
+    start = st.date_input("📅 Start date", value=date.today() + timedelta(days=7),
                           min_value=date.today(), max_value=date.today() + timedelta(days=365))
     if start > date.today() + timedelta(days=15):
         st.caption("ℹ️ Weather forecasts only cover the next 16 days.")
@@ -129,11 +132,15 @@ with st.sidebar:
     style = st.selectbox("Spending style", ["budget", "standard", "comfort"], index=1)
     prefs = st.multiselect("Preferences", PREFERENCES, default=["beaches", "no early mornings"])
     notes = st.text_area("Anything else?", placeholder="e.g. we are vegetarian, mobility needs...")
-    generate = st.button("Generate trip", type="primary", use_container_width=True)
+    demo_mode = st.toggle("🎬 Demo mode", value=not config.groq_key_is_set(),
+                          help="Shows a saved trip instantly, without calling the AI. Handy for presentations "
+                               "or when the Groq limit is reached.")
+    generate = st.button("Show demo trip" if demo_mode else "Generate trip", type="primary",
+                         use_container_width=True)
     requests_counter = st.empty()   # filled in at the end, after this run is counted
 
-follow_up = st.chat_input("Ask for changes, or say e.g. 'book the 10:30 outbound flight'",
-                          disabled=st.session_state.answer is None)
+follow_up = (st.chat_input("Ask for changes, or say e.g. 'book the 10:30 outbound flight'")
+             if st.session_state.answer is not None else None)
 
 # ------------------------------------------------------------------ handle actions
 if generate:
@@ -144,10 +151,19 @@ if generate:
         problems.append("Please enter a departure city.")
     if budget <= 0:
         problems.append("Please enter a budget above zero.")
-    if problems:
+    if demo_mode:
+        saved = demo.load()
+        if saved is None:
+            st.sidebar.error("No demo trip found. Generate a real trip, then press 'Save as demo trip'.")
+        else:
+            st.session_state.update(saved, history=None, draft_ids=[], is_demo=True)
+    elif not config.groq_key_is_set():
+        st.sidebar.error("GROQ_API_KEY is missing. Switch on demo mode, or add the key to .env.")
+    elif problems:
         for p in problems:
             st.sidebar.error(p)
     else:
+        st.session_state.is_demo = False
         st.session_state.history, st.session_state.data = None, {}   # a new trip starts fresh
         st.session_state.draft_ids = []
         run_and_store(build_request({"days": int(days), "origin": origin.strip(),
@@ -156,33 +172,50 @@ if generate:
                                      "currency": currency, "style": style,
                                      "prefs": prefs, "notes": notes}))
 elif follow_up:
-    run_and_store(follow_up)
+    if st.session_state.is_demo:
+        st.info("This is a saved demo trip, so follow-up questions are switched off. "
+                "Turn off demo mode and press Generate trip to plan live.")
+    else:
+        run_and_store(follow_up)
 
 # ------------------------------------------------------------------ main area
-st.title("✈️ TravelMate AI")
-st.caption("An AI travel planner. Nothing is ever booked or paid for without your explicit approval.")
-SOURCE_TEXT = {"mock": "sample data", "duffel": "Duffel **test mode** (test airlines and made-up prices)",
-               "liteapi": "LiteAPI **sandbox** (real hotels, sandbox prices)"}
-st.info(f"**Flights:** {SOURCE_TEXT[config.flight_provider()]}. **Hotels:** {SOURCE_TEXT[config.hotel_provider()]}. "
-        "All bookings are **test bookings** (no real reservation, no real payment). "
-        "Weather and places come from real sources. Other costs are estimates.")
+SOURCE_NAME = {"mock": "sample", "duffel": "Duffel test-mode", "liteapi": "LiteAPI sandbox"}
+BADGE = {"mock": "sample data", "duffel": "Duffel test mode", "liteapi": "LiteAPI sandbox"}
+
+
+def move_hero(step: int) -> None:
+    st.session_state.hero_start = (st.session_state.hero_start + step) % len(ui.DESTINATIONS)
+
+
+def pick_destination() -> None:
+    st.session_state.destination = ui.DESTINATIONS[st.session_state.hero_start]["query"]
+
+
+st.markdown(ui.hero(st.session_state.hero_start, SOURCE_NAME[config.flight_provider()],
+                    SOURCE_NAME[config.hotel_provider()]), unsafe_allow_html=True)
+with st.container(key="hero_controls"):
+    current = ui.DESTINATIONS[st.session_state.hero_start]
+    b1, b2, b3 = st.columns(3)
+    b1.button("‹", key="hero_prev", on_click=move_hero, args=(-1,), help="Previous destination")
+    b2.button("›", key="hero_next", on_click=move_hero, args=(1,), help="Next destination")
+    b3.button(f"✈  Plan {current['name']}", key="hero_pick", on_click=pick_destination,
+              help=f"Put {current['query']} in the form")
+st.markdown(ui.source_badges(BADGE[config.flight_provider()], BADGE[config.hotel_provider()]),
+            unsafe_allow_html=True)
 
 requests_counter.caption(f"Requests used: {st.session_state.requests_used}/{MAX_REQUESTS_PER_SESSION}")
 if st.session_state.answer is None:
-    st.markdown("👈 Fill in the form and press **Generate trip**.")
+    st.markdown(ui.how_it_works(), unsafe_allow_html=True)
+    st.caption("👈 Fill in the form and press **Generate trip**, or switch on **Demo mode** for a saved trip.")
     st.stop()
 
 budget_result = (data_for("calculate_budget") or [None])[-1]
-if budget_result:
-    cur = budget_result["currency"]
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Estimated total", f"{cur} {budget_result['total_estimated']:,.0f}")
-    m2.metric("Your budget", f"{cur} {budget_result['budget']:,.0f}")
-    m3.metric("Remaining", f"{cur} {budget_result['remaining']:,.0f}")
-    if budget_result["within_budget"]:
-        st.success("This plan is within your budget.")
-    else:
-        st.warning("This plan is over your budget. See the suggestions in the Summary or Cost tab.")
+st.markdown(ui.section("Your trip", "Demo trip (saved, no AI calls)" if st.session_state.is_demo
+                       else "Planned live by the AI agent", anchor="trip"), unsafe_allow_html=True)
+st.markdown(ui.overview(data_for("search_flights"), data_for("search_hotels"), budget_result),
+            unsafe_allow_html=True)
+if budget_result and not budget_result["within_budget"]:
+    st.warning("This plan is over your budget. See the suggestions in the Summary or Cost tab.")
 
 tab_summary, tab_flights, tab_hotels, tab_plan, tab_cost, tab_weather, tab_book = st.tabs(
     ["Summary", "Flights", "Hotels", "Itinerary", "Cost breakdown", "Weather", "Bookings"])
@@ -190,10 +223,15 @@ tab_summary, tab_flights, tab_hotels, tab_plan, tab_cost, tab_weather, tab_book 
 with tab_summary:
     if st.session_state.stopped != "finished":
         st.warning("The agent stopped before finishing. Try a simpler request or press Generate trip again.")
-    st.markdown(st.session_state.answer)
+    with st.container(key="answer", border=True):
+        st.markdown(st.session_state.answer)
     with st.expander("What the agent did"):
         for name, ok in st.session_state.tool_log:
             st.write(("✅ " if ok else "❌ ") + name)
+    if not st.session_state.is_demo and st.session_state.stopped == "finished":
+        if st.button("💾 Save as demo trip", help="Keep this trip for demo mode (for presentations)."):
+            demo.save({k: st.session_state[k] for k in ("answer", "data", "tool_log", "stopped")})
+            st.success("Saved. Switch on Demo mode to show it any time, without using the AI.")
 
 with tab_flights:
     results = data_for("search_flights")
@@ -237,7 +275,7 @@ with tab_plan:
         st.info("No itinerary yet.")
     else:
         plan = plans[-1]
-        st.markdown(render_markdown(plan["days"]))
+        st.markdown(ui.timeline(plan), unsafe_allow_html=True)
         for note in plan["notes"]:
             st.caption("ℹ️ " + note)
         st.caption(plan["data_source"])

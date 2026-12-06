@@ -1,0 +1,350 @@
+"""Look and feel of the Streamlit app: styles, the photo hero, destination cards, trip cards and the
+itinerary timeline. All text that comes from APIs or the model is escaped before it goes into HTML."""
+import base64
+import mimetypes
+from functools import lru_cache
+from html import escape
+from pathlib import Path
+from urllib.parse import quote
+
+from travelmate import config
+
+ASSETS = config.PROJECT_ROOT / "assets"
+# Colour palette (meadow green, mustard cream, olive, outer space, crimson)
+MEADOW, CREAM, OLIVE, SPACE, CRIMSON = "#0D3B16", "#EAD39D", "#737F35", "#233E46", "#52110F"
+ACCENT = CREAM
+
+# Popular trips shown in the hero. Add a photo named <slug>.jpg to assets/destinations/ to show it;
+# without a photo the card uses a colour gradient instead.
+DESTINATIONS = [
+    {"slug": "paris", "name": "Paris", "country": "France", "query": "Paris, Ile-de-France, France",
+     "emoji": "🗼", "colors": ("#233E46", "#52110F")},
+    {"slug": "goa", "name": "Goa", "country": "India", "query": "Panaji, Goa, India",
+     "emoji": "🏖️", "colors": ("#EAD39D", "#737F35")},
+    {"slug": "manali", "name": "Manali", "country": "India", "query": "Manali, Himachal Pradesh, India",
+     "emoji": "🏔️", "colors": ("#8FA3A8", "#233E46")},
+    {"slug": "dubai", "name": "Dubai", "country": "UAE", "query": "Dubai, United Arab Emirates",
+     "emoji": "🏜️", "colors": ("#D9B77C", "#52110F")},
+    {"slug": "bali", "name": "Bali", "country": "Indonesia", "query": "Denpasar, Bali, Indonesia",
+     "emoji": "🌴", "colors": ("#737F35", "#0D3B16")},
+    {"slug": "tokyo", "name": "Tokyo", "country": "Japan", "query": "Tokyo, Japan",
+     "emoji": "🏯", "colors": ("#52110F", "#233E46")},
+]
+CARDS_VISIBLE = 4
+
+
+def _compact(html: str) -> str:
+    """Streamlit's markdown treats indented lines as code, so send HTML as one line."""
+    return " ".join(line.strip() for line in html.splitlines() if line.strip())
+
+
+def _image_uri(path: Path) -> str | None:
+    """Cached by file name and modification time, so photos are read once, not on every click."""
+    for candidate in (path, path.with_suffix(".png"), path.with_suffix(".webp"), path.with_suffix(".jpeg")):
+        if candidate.exists():
+            return _encode(str(candidate), candidate.stat().st_mtime)
+    return None
+
+
+@lru_cache(maxsize=32)
+def _encode(path_text: str, _mtime: float) -> str | None:
+    path = Path(path_text)
+    """A local image as a data URI (so it works without a web server), or None if it is too big."""
+    if path.stat().st_size > 6_000_000:
+        return None
+    mime = mimetypes.guess_type(path.name)[0] or "image/jpeg"
+    return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"
+
+
+def _money(amount, currency: str) -> str:
+    try:
+        return f"{escape(str(currency))} {float(amount):,.0f}"
+    except (TypeError, ValueError):
+        return "-"
+
+
+# ------------------------------------------------------------------ global styles
+CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;500;600&display=swap');
+:root { --accent: ACCENT; --meadow: #0D3B16; --olive: #737F35; --space: #233E46; --crimson: #52110F;
+   --ink: #0D3B16; --muted: #55603A; --hi: #52110F; --card: #F6E9C6; --panel: #F6E9C6;
+   --line: rgba(115,127,53,0.45); --on-dark: #F6EEDC;
+   --display: 'Bebas Neue', 'Oswald', 'Anton', Impact, 'Arial Narrow', 'Liberation Sans Narrow', sans-serif; }
+.stApp, .stApp p, .stApp label, .stApp input, .stApp textarea, .stApp li, .stApp button { font-family: 'Poppins', 'Segoe UI', sans-serif; }
+.stApp { background: radial-gradient(1100px 600px at 90% -10%, rgba(255,247,225,.75) 0%, transparent 60%),
+   radial-gradient(900px 600px at 0% 100%, rgba(115,127,53,.18) 0%, transparent 60%), #EAD39D; color: var(--ink); }
+[data-testid="stHeader"] { background: transparent; }
+[data-testid="stToolbar"], #MainMenu, footer { visibility: hidden; }
+.block-container { padding-top: 1.2rem; max-width: 1250px; }
+h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-weight: 400 !important; }
+
+/* sidebar form */
+[data-testid="stSidebar"] { background: linear-gradient(180deg, #E2C88C 0%, #DDBF7F 100%); border-right: 1px solid var(--line); }
+[data-testid="stSidebar"] h2 { font-size: 2rem; color: var(--ink); margin-bottom: 0; }
+.tm-side-sub { color: var(--muted); font-size: .8rem; margin: -.3rem 0 1rem; }
+[data-testid="stSidebar"] .stButton > button[kind="primary"] { background: var(--meadow); color: var(--accent) !important;
+   border: none; border-radius: 999px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+[data-testid="stSidebar"] .stButton > button[kind="primary"]:hover { filter: brightness(1.06); }
+
+/* hero */
+.tm-hero { position: relative; border-radius: 26px; overflow: hidden; min-height: 560px; padding: 28px 44px 110px;
+   background: HERO_BG; background-size: cover; background-position: center; box-shadow: 0 30px 80px rgba(0,0,0,.45); border: 1px solid var(--line); }
+.tm-hero::before { content: ""; position: absolute; inset: 0;
+   background: linear-gradient(90deg, rgba(8,36,15,.85) 0%, rgba(13,59,22,.5) 48%, rgba(35,62,70,.15) 100%); }
+.tm-hero > * { position: relative; }
+.tm-nav { display: flex; align-items: center; justify-content: space-between; }
+.tm-logo { font-family: var(--display); font-size: 1.9rem; letter-spacing: 2px; color: #fff; }
+.tm-logo span { color: var(--accent); }
+.tm-links { display: flex; gap: 34px; font-size: .92rem; color: #fff; opacity: .92; }
+.tm-links a { color: #fff !important; text-decoration: none !important; }
+.tm-links a:hover { color: var(--accent) !important; }
+.tm-icons { display: flex; gap: 16px; font-size: 1rem; opacity: .9; }
+.tm-body { display: flex; gap: 36px; align-items: flex-end; margin-top: 120px; }
+.tm-copy { flex: 0 0 39%; }
+.tm-kicker { display: flex; flex-direction: column; gap: 10px; color: #fff; font-size: 1rem; }
+.tm-kicker::before { content: ""; width: 54px; height: 2px; background: var(--accent); }
+.tm-title { font-family: var(--display); color: var(--accent); font-size: 4.6rem; line-height: .98;
+   margin: 18px 0 14px; letter-spacing: 1px; }
+.tm-lead { color: rgba(255,255,255,.85); font-size: .82rem; line-height: 1.65; max-width: 430px; }
+.tm-cta { display: flex; align-items: center; gap: 16px; margin-top: 26px; }
+.tm-dot { width: 34px; height: 34px; border-radius: 50%; background: var(--crimson); display: grid;
+   place-items: center; color: var(--accent); font-size: .9rem; border: 1px solid rgba(234,211,157,.5); }
+.tm-pill { border: 1px solid var(--accent); color: #fff; border-radius: 999px; padding: 8px 20px;
+   font-size: .78rem; letter-spacing: .5px; text-transform: uppercase; }
+.tm-cards { flex: 1; display: flex; gap: 14px; overflow: hidden; margin-right: -44px; }
+.tm-card { flex: 0 0 152px; height: 205px; border-radius: 16px; overflow: hidden; position: relative;
+   background-size: cover; background-position: center; box-shadow: 0 12px 30px rgba(0,0,0,.4);
+   transition: transform .25s ease; }
+.tm-card:hover { transform: translateY(-6px); }
+.tm-card .tm-emoji { position: absolute; top: 38%; left: 50%; transform: translate(-50%,-50%); font-size: 3rem; }
+.tm-card .tm-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 10px;
+   background: linear-gradient(transparent, rgba(0,0,0,.75)); color: #fff; }
+.tm-card .tm-label b { display: block; font-family: var(--display); font-size: 1.35rem; letter-spacing: 1px; font-weight: 400; }
+.tm-card .tm-label small { opacity: .8; font-size: .7rem; }
+.tm-card.tm-active { outline: 2px solid var(--accent); outline-offset: -2px; }
+.tm-counter { position: absolute; right: 40px; bottom: 34px; font-family: var(--display);
+   font-size: 2.6rem; color: var(--accent); }
+.tm-track { position: absolute; left: calc(39% + 200px); right: 110px; bottom: 56px; height: 1px; background: rgba(234,211,157,.35); }
+.tm-track i { display: block; height: 2px; margin-top: -1px; background: var(--accent); }
+
+/* hero controls (real Streamlit buttons pulled up into the hero) */
+.st-key-hero_controls { margin-top: -96px; margin-bottom: 40px; position: relative; z-index: 5; padding-left: calc(39% + 60px); }
+.st-key-hero_controls [data-testid="stHorizontalBlock"] { gap: 12px; align-items: center; flex-wrap: nowrap; }
+.st-key-hero_controls [data-testid="stColumn"] { width: auto !important; flex: 0 0 auto !important; min-width: 0 !important; }
+.st-key-hero_controls .stButton > button { border-radius: 999px; border: 1px solid var(--accent);
+   background: rgba(13,59,22,.45); color: var(--accent); min-height: 46px; }
+.st-key-hero_controls .stButton > button:hover { background: var(--olive); color: var(--ink); }
+.st-key-hero_prev button, .st-key-hero_next button { width: 46px; padding: 0; }
+.st-key-hero_prev button p, .st-key-hero_next button p { font-size: 1.6rem !important; line-height: 1; margin-top: -3px; }
+.st-key-hero_pick button { background: var(--accent) !important; color: var(--meadow) !important; border: none !important;
+   font-weight: 600; padding: 0 20px; }
+
+/* sections */
+.tm-section { display: flex; align-items: baseline; gap: 14px; margin: 8px 0 14px; }
+.tm-section .tm-h { font-family: var(--display); font-size: 2.4rem; color: var(--ink); line-height: 1.1; letter-spacing: 1px; }
+.tm-section span { color: var(--muted); font-size: .85rem; }
+.tm-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 8px; }
+.tm-step { background: linear-gradient(160deg, #F9EED2, #F1E0B4); box-shadow: 0 10px 30px rgba(13,59,22,.1); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+.tm-step b { font-family: var(--display); font-size: 2rem; color: var(--hi); font-weight: 400; }
+.tm-step p { margin: 4px 0 0; font-size: .82rem; color: var(--muted); }
+.tm-step h4 { margin: 2px 0 0; font-size: 1rem; color: var(--ink); font-family: 'Poppins', sans-serif; }
+
+/* source badges */
+.tm-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
+.tm-badge { border: 1px solid rgba(115,127,53,.8); background: rgba(246,233,198,.7); border-radius: 999px; padding: 5px 13px;
+   font-size: .75rem; color: var(--ink); }
+.tm-badge b { color: var(--hi); font-weight: 600; }
+
+/* trip overview cards */
+.tm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 4px 0 18px; }
+.tm-tile { background: linear-gradient(160deg, #F9EED2, #F1E0B4); box-shadow: 0 10px 30px rgba(13,59,22,.12);
+   border: 1px solid var(--line); border-radius: 20px; padding: 18px 18px 16px; }
+.tm-tile .tm-tag { font-size: .7rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
+.tm-tile .tm-big { font-family: var(--display); font-size: 2.1rem; color: var(--ink); line-height: 1.05; margin-top: 6px; }
+.tm-tile .tm-sub { color: var(--muted); font-size: .8rem; margin-top: 4px; }
+.tm-tile .tm-price { color: var(--hi); font-weight: 600; margin-top: 10px; font-size: .95rem; }
+.tm-bar { height: 8px; background: rgba(13,59,22,.15); border-radius: 99px; margin-top: 12px; overflow: hidden; }
+.tm-bar i { display: block; height: 100%; border-radius: 99px; }
+
+/* timeline */
+.tm-day { display: grid; grid-template-columns: 120px 1fr; gap: 22px; margin-bottom: 18px; }
+.tm-daylabel b { display: block; font-family: var(--display); font-size: 2.4rem; color: var(--hi); line-height: 1; font-weight: 400; }
+.tm-daylabel span { color: var(--muted); font-size: .8rem; }
+.tm-stops { border-left: 2px solid rgba(115,127,53,.7); padding-left: 22px; }
+.tm-stop { position: relative; padding: 9px 14px; margin-bottom: 8px; background: var(--card); border: 1px solid rgba(115,127,53,.25); border-radius: 12px; }
+.tm-stop::before { content: ""; position: absolute; left: -30px; top: 15px; width: 12px; height: 12px;
+   border-radius: 50%; background: var(--accent); border: 2px solid var(--meadow); }
+.tm-stop .tm-time { color: var(--hi); font-weight: 600; font-size: .82rem; margin-right: 10px; }
+.tm-stop .tm-place { color: var(--ink); font-weight: 600; }
+.tm-stop .tm-addr { display: block; color: var(--muted); font-size: .74rem; margin-top: 2px; }
+.tm-weather { color: var(--hi); font-size: .78rem; margin: 0 0 8px; }
+
+/* tabs, tables and alerts */
+.stTabs [data-baseweb="tab-list"] { gap: 6px; }
+.stTabs button[role="tab"] { border-radius: 999px !important; padding: 6px 18px !important; background: var(--panel); }
+.stTabs button[role="tab"][aria-selected="true"] { background: var(--meadow) !important; color: var(--accent) !important; }
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none; }
+.st-key-answer { background: var(--card); border-radius: 18px; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
+   background: rgba(115,127,53,.16) !important; border: 1px solid rgba(115,127,53,.45); }
+[data-testid="stAlertContentInfo"], [data-testid="stAlertContentInfo"] p, [data-testid="stAlertContentInfo"] strong {
+   color: var(--ink) !important; }
+.tm-answer { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 6px 24px; }
+@media (max-width: 1100px) {
+  .tm-body { flex-direction: column; align-items: stretch; margin-top: 60px; }
+  .tm-copy { flex: none; } .tm-links { display: none; } .tm-grid, .tm-steps { grid-template-columns: repeat(2, 1fr); }
+  .st-key-hero_controls { padding-left: 44px; } .tm-track { display: none; }
+}
+</style>
+"""
+
+
+_MOUNTAINS = "data:image/svg+xml," + quote(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'>"
+    "<path d='M0 260 L140 150 L260 230 L420 90 L560 210 L700 120 L860 240 L1000 110 L1200 220 L1200 400 L0 400Z' fill='#233E46'/>"
+    "<path d='M0 300 L180 200 L330 290 L520 170 L690 280 L850 190 L1040 300 L1200 230 L1200 400 L0 400Z' fill='#4F5A26'/>"
+    "<path d='M0 340 L220 270 L400 330 L600 260 L800 340 L1000 280 L1200 330 L1200 400 L0 400Z' fill='#0D3B16'/>"
+    "</svg>")
+
+
+def styles() -> str:
+    hero = _image_uri(ASSETS / "hero.jpg")
+    hero_bg = f"url('{hero}')" if hero else (
+        f"url(\"{_MOUNTAINS}\") bottom / 100% 70% no-repeat, "
+        "radial-gradient(600px 380px at 72% 18%, rgba(234,211,157,.45) 0%, transparent 60%), "
+        "linear-gradient(180deg, #2E5560 0%, #5E6B34 50%, #0D3B16 100%)")
+    return CSS.replace("ACCENT", ACCENT).replace("HERO_BG", hero_bg)
+
+
+# ------------------------------------------------------------------ hero
+def hero(start: int, flight_source: str, hotel_source: str) -> str:
+    cards = []
+    for n in range(len(DESTINATIONS)):
+        d = DESTINATIONS[(start + n) % len(DESTINATIONS)]
+        photo = _image_uri(ASSETS / "destinations" / f"{d['slug']}.jpg")
+        bg = f"url('{photo}')" if photo else f"linear-gradient(160deg, {d['colors'][0]}, {d['colors'][1]})"
+        emoji = "" if photo else f"<div class='tm-emoji'>{d['emoji']}</div>"
+        active = " tm-active" if n == 0 else ""
+        cards.append(f"<div class='tm-card{active}' style=\"background-image:{bg}\">{emoji}"
+                     f"<div class='tm-label'><b>{escape(d['name'])}</b><small>{escape(d['country'])}</small></div></div>")
+    progress = (start % len(DESTINATIONS) + 1) / len(DESTINATIONS) * 100
+    return _compact(f"""
+    <div class="tm-hero">
+      <div class="tm-nav">
+        <div class="tm-logo">TRAVEL<span>MATE</span> AI</div>
+        <div class="tm-links"><a href="#plan">Plan</a><a href="#how">How it works</a>
+          <a href="#trip">Your trip</a><a href="#trip">Bookings</a></div>
+        <div class="tm-icons">🔍 👤</div>
+      </div>
+      <div class="tm-body">
+        <div class="tm-copy">
+          <div class="tm-kicker">Your AI travel planner</div>
+          <div class="tm-title">TRAVEL FAR,<br>PLAN SMART</div>
+          <div class="tm-lead">Tell TravelMate where you want to go. It checks the weather, finds real places,
+            compares {escape(flight_source)} flights and {escape(hotel_source)} hotels, builds a day-by-day plan
+            and keeps you on budget. Nothing is booked until you approve it.</div>
+          <div class="tm-cta"><div class="tm-dot">✈</div><div class="tm-pill">Start with the form on the left</div></div>
+        </div>
+        <div class="tm-cards">{''.join(cards)}</div>
+      </div>
+      <div class="tm-track"><i style="width:{progress:.0f}%"></i></div>
+      <div class="tm-counter">{start % len(DESTINATIONS) + 1:02d}</div>
+    </div>""")
+
+
+def how_it_works() -> str:
+    steps = [("01", "Describe your trip", "Destination, dates, travellers, budget and what you love."),
+             ("02", "The AI agent searches", "Weather, places, flights and hotels from real APIs."),
+             ("03", "Get a full plan", "Day-by-day itinerary and a budget the code calculates."),
+             ("04", "You approve bookings", "The AI can only draft. Only you can confirm a test booking.")]
+    tiles = "".join(f"<div class='tm-step'><b>{n}</b><h4>{escape(t)}</h4><p>{escape(p)}</p></div>"
+                    for n, t, p in steps)
+    return _compact(f"<div id='how' class='tm-section'><div class='tm-h'>How it works</div><span>Four steps, one agent</span></div>"
+                    f"<div class='tm-steps'>{tiles}</div>")
+
+
+def section(title: str, subtitle: str = "", anchor: str = "") -> str:
+    anchor_attr = f" id='{escape(anchor)}'" if anchor else ""
+    return _compact(f"<div{anchor_attr} class='tm-section'><div class='tm-h'>{escape(title)}</div>"
+                    f"<span>{escape(subtitle)}</span></div>")
+
+
+def source_badges(flights: str, hotels: str) -> str:
+    items = [("Flights", flights), ("Hotels", hotels), ("Weather", "Open-Meteo"),
+             ("Places", "Geoapify / OpenStreetMap"), ("Bookings", "test only")]
+    return "<div class='tm-badges'>" + "".join(
+        f"<div class='tm-badge'><b>{escape(k)}</b> · {escape(v)}</div>" for k, v in items) + "</div>"
+
+
+# ------------------------------------------------------------------ trip overview
+def _chosen(results: list, amount) -> dict | None:
+    """The option whose total matches what the budget used (the one the AI picked)."""
+    options = [o for r in results for o in r.get("options", [])]
+    for o in options:
+        if amount is not None and abs(float(o.get("total_price", -1)) - float(amount)) < 0.5:
+            return o
+    return None
+
+
+def overview(flight_results: list, hotel_results: list, budget: dict | None) -> str:
+    amounts = {i["label"]: i["amount"] for i in (budget or {}).get("items", [])}
+    out = _chosen(flight_results[:1], amounts.get("Outbound flights")) if flight_results else None
+    back = _chosen(flight_results[1:], amounts.get("Return flights")) if len(flight_results) > 1 else None
+    hotel = _chosen(hotel_results, amounts.get("Hotel")) if hotel_results else None
+
+    def flight_tile(tag, o):
+        if not o:
+            return f"<div class='tm-tile'><div class='tm-tag'>{tag}</div><div class='tm-big'>—</div>" \
+                   f"<div class='tm-sub'>No flight chosen yet</div></div>"
+        arrive = f" → {escape(str(o['arrival_time']))}" if o.get("arrival_time") else ""
+        return (f"<div class='tm-tile'><div class='tm-tag'>{tag} · {escape(str(o['date']))}</div>"
+                f"<div class='tm-big'>{escape(str(o['origin']).split(',')[0])} → "
+                f"{escape(str(o['destination']).split(',')[0])}</div>"
+                f"<div class='tm-sub'>{escape(str(o['airline']))} · {escape(str(o['departure_time']))}{arrive}"
+                f" · {o.get('stops', 0)} stop(s)</div>"
+                f"<div class='tm-price'>{_money(o['total_price'], o['currency'])}</div></div>")
+
+    if hotel:
+        stars = "★" * int(hotel["stars"]) if isinstance(hotel.get("stars"), (int, float)) and hotel["stars"] else ""
+        hotel_tile = (f"<div class='tm-tile'><div class='tm-tag'>Hotel · {hotel['nights']} night(s)</div>"
+                      f"<div class='tm-big'>{escape(str(hotel['name']))}</div>"
+                      f"<div class='tm-sub'>{stars} {hotel['rooms']} room(s) · "
+                      f"{_money(hotel['price_per_night_per_room'], hotel['currency'])} per night</div>"
+                      f"<div class='tm-price'>{_money(hotel['total_price'], hotel['currency'])}</div></div>")
+    else:
+        hotel_tile = ("<div class='tm-tile'><div class='tm-tag'>Hotel</div><div class='tm-big'>—</div>"
+                      "<div class='tm-sub'>No hotel chosen yet</div></div>")
+
+    if budget:
+        used = min(float(budget.get("percent_of_budget_used") or 0), 100)
+        color = MEADOW if budget.get("within_budget") else CRIMSON
+        status = "Within budget" if budget.get("within_budget") else "Over budget"
+        budget_tile = (f"<div class='tm-tile'><div class='tm-tag'>Budget · {status}</div>"
+                       f"<div class='tm-big'>{_money(budget['total_estimated'], budget['currency'])}</div>"
+                       f"<div class='tm-sub'>of {_money(budget['budget'], budget['currency'])} · "
+                       f"{_money(budget['remaining'], budget['currency'])} left</div>"
+                       f"<div class='tm-bar'><i style='width:{used:.0f}%;background:{color}'></i></div></div>")
+    else:
+        budget_tile = ("<div class='tm-tile'><div class='tm-tag'>Budget</div><div class='tm-big'>—</div>"
+                       "<div class='tm-sub'>Not calculated yet</div></div>")
+    return _compact(f"<div class='tm-grid'>{flight_tile('Outbound', out)}{flight_tile('Return', back)}"
+                    f"{hotel_tile}{budget_tile}</div>")
+
+
+# ------------------------------------------------------------------ itinerary
+def timeline(plan: dict) -> str:
+    days = []
+    for day in plan.get("days", []):
+        stops = []
+        for item in day.get("items", []):
+            place = f"<span class='tm-place'>{escape(str(item['place']))}</span> · " if item.get("place") else ""
+            address = f"<span class='tm-addr'>{escape(str(item['address']))}</span>" if item.get("address") else ""
+            stops.append(f"<div class='tm-stop'><span class='tm-time'>{escape(str(item.get('time', '')))}</span>"
+                         f"{place}{escape(str(item.get('activity', '')))}{address}</div>")
+        weather = (f"<div class='tm-weather'>☔ {escape(str(day['weather_note']))}</div>"
+                   if day.get("weather_note") else "")
+        days.append(f"<div class='tm-day'><div class='tm-daylabel'><b>DAY {int(day.get('day', 0)):02d}</b>"
+                    f"<span>{escape(str(day.get('date', '')))}</span></div>"
+                    f"<div class='tm-stops'>{weather}{''.join(stops)}</div></div>")
+    return _compact("".join(days))

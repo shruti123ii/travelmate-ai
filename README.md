@@ -16,6 +16,15 @@ day-by-day itinerary, calculates a budget, and prepares booking drafts that **on
 - Deterministic budget calculator and itinerary builder (the model never does the maths)
 - Human-in-the-loop booking: the AI can only create *drafts*; the Confirm button exists only in the app
 
+## Design and demo mode
+
+- The app uses a dark "adventure" theme: a photo hero with destination cards (pick one to fill in the
+  form), trip overview cards, and a day-by-day itinerary timeline. Add your own photos to `assets/`
+  (see `assets/README.md`); without them it uses gradients.
+- **Demo mode** (toggle in the sidebar) shows a saved trip instantly, without calling the AI. It uses
+  `demo/my_demo_trip.json` if you saved one with **Save as demo trip**, otherwise the bundled example
+  in `demo/demo_trip.json`. Useful for presentations or when the Groq limit is reached.
+
 ## Safety design
 
 | Safeguard | Purpose |

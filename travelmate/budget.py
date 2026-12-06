@@ -30,16 +30,16 @@ def calculate_budget(travellers, days, currency, budget_amount, flight_outbound_
     if travellers < 1 or days < 1:
         raise ToolError("Travellers and days must be at least 1.")
 
-    notes = ["Flights and hotel use MOCK sample prices. Food, transport, activities and the "
+    notes = ["Flights and hotel use the prices from the search results (sample, test-mode or sandbox data, not real quotes). Food, transport, activities and the "
              "contingency are rough ESTIMATES, not quotes."]
     if return_flight is None:
         return_flight = outbound
         notes.append("No return flight price was given, so I assumed it costs the same as the outbound flight.")
 
     items = [
-        {"label": "Outbound flights", "amount": outbound, "kind": "mock sample price"},
-        {"label": "Return flights", "amount": return_flight, "kind": "mock sample price"},
-        {"label": "Hotel", "amount": hotel, "kind": "mock sample price"},
+        {"label": "Outbound flights", "amount": outbound, "kind": "search price (not a real quote)"},
+        {"label": "Return flights", "amount": return_flight, "kind": "search price (not a real quote)"},
+        {"label": "Hotel", "amount": hotel, "kind": "search price (not a real quote)"},
     ]
     for label, inr in DAILY_ESTIMATES_INR.items():
         per_day = inr * RATE_FROM_INR[currency] * STYLE_MULTIPLIER[style]
