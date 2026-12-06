@@ -1,12 +1,15 @@
 """The agent: the model chooses tools, we run them, and feed the results back."""
 import json
 from dataclasses import dataclass, field
-from typing import Callable
+from typing import Callable, Optional
 
 from travelmate import config
 from travelmate.llm import chat
 
 MAX_RESULT_CHARS = 12000  # trim huge tool results so they don't flood the model
+CHARS_PER_TOKEN = 3.5     # rough, slightly cautious estimate for English and JSON
+KEEP_RECENT_TOOL_RESULTS = 3
+TRIMMED_LENGTH = 500
 
 DEFAULT_SYSTEM_PROMPT = """You are TravelMate AI, a helpful travel planning assistant.
 Rules:
@@ -26,6 +29,7 @@ class ToolSpec:
     description: str
     parameters: dict      # JSON schema describing the inputs
     func: Callable        # the real Python function to run
+    for_model: Optional[Callable] = None   # makes a compact copy of the result for the model
 
     def schema(self) -> dict:
         return {"type": "function",
@@ -75,7 +79,8 @@ class Agent:
             return json.dumps({"error": f"{name} failed: {exc}"}), False, args
         self.last_result = result
 
-        text = json.dumps(result, default=str, ensure_ascii=False)
+        shown = tool.for_model(result) if tool.for_model else result   # the app keeps the full result
+        text = json.dumps(shown, default=str, ensure_ascii=False, separators=(",", ":"))
         if len(text) > MAX_RESULT_CHARS:
             text = text[:MAX_RESULT_CHARS] + " ...[result truncated]"
         return text, True, args
@@ -90,7 +95,8 @@ class Agent:
         nudges = 0
 
         for step in range(1, self.max_steps + 1):
-            reply = chat(messages, tools=schemas, max_tokens=4000)
+            _fit_token_budget(messages, schemas)
+            reply = chat(messages, tools=schemas, max_tokens=config.MAX_REPLY_TOKENS)
 
             # No tool requested -> this is the final answer
             if not reply.tool_calls:
@@ -134,3 +140,21 @@ class Agent:
 
         return AgentResult("I ran out of steps before finishing. Please try a simpler request.",
                            "step_limit", self.max_steps, log, messages[1:])
+
+def estimate_tokens(messages: list, schemas: list) -> int:
+    """Rough token count of a request (no tokenizer needed)."""
+    chars = len(json.dumps(schemas)) + sum(len(json.dumps(m, default=str)) for m in messages)
+    return int(chars / CHARS_PER_TOKEN)
+
+
+def _fit_token_budget(messages: list, schemas: list) -> None:
+    """Last resort: if a request would be too large for the model's limit, shorten OLDER tool
+    results (the newest ones stay complete). The app still has every full result to display."""
+    limit = config.MAX_REQUEST_TOKENS - config.MAX_REPLY_TOKENS
+    tool_messages = [m for m in messages if m.get("role") == "tool"]
+    for message in tool_messages[:-KEEP_RECENT_TOOL_RESULTS]:
+        if estimate_tokens(messages, schemas) <= limit:
+            return
+        if len(message["content"]) > TRIMMED_LENGTH:
+            message["content"] = (message["content"][:TRIMMED_LENGTH]
+                                  + " ...[shortened to save space; the user can see the full result in the app]")

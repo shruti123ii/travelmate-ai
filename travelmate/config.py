@@ -17,6 +17,9 @@ GEOAPIFY_API_KEY = os.getenv("GEOAPIFY_API_KEY", "").strip()
 # Safety limits for the agent (used in Phase 4)
 MAX_AGENT_STEPS = 15     # most tool-calling rounds per request
 MAX_TOOL_CALLS = 30        # most total tool calls per request
+# Groq's free tier limits each request (input + reserved reply) to about 8,000 tokens per minute.
+MAX_REPLY_TOKENS = int(os.getenv("MAX_REPLY_TOKENS", "2500"))      # room reserved for each reply
+MAX_REQUEST_TOKENS = int(os.getenv("MAX_REQUEST_TOKENS", "7500"))  # keep each request under this
 BOOKING_MODE = "test"      # only test bookings: mock, or Duffel TEST mode. Never real ones.
 
 # Duffel (Phase 10). Only TEST tokens (duffel_test_...) are accepted; live tokens are refused.
@@ -37,8 +40,26 @@ def flight_provider() -> str:
     return "duffel" if duffel_status() == "test" else "mock"
 
 
+# LiteAPI (Nuitee) for hotels. Only SANDBOX keys (sand_... or sandbox_...) are accepted.
+LITEAPI_KEY = os.getenv("LITEAPI_KEY", "").strip()
+GUEST_NATIONALITY = os.getenv("GUEST_NATIONALITY", "IN").strip().upper() or "IN"   # ISO country code
+
+
+def liteapi_status() -> str:
+    """'test' (sandbox key), 'missing' (no key) or 'refused_live' (production key: not allowed)."""
+    key = LITEAPI_KEY
+    if not key or "your_liteapi" in key:
+        return "missing"
+    return "test" if key.startswith(("sand_", "sandbox_")) else "refused_live"
+
+
 def hotel_provider() -> str:
-    return "duffel" if duffel_status() == "test" and DUFFEL_STAYS_ENABLED else "mock"
+    """Duffel Stays if switched on, else LiteAPI sandbox, else sample data."""
+    if duffel_status() == "test" and DUFFEL_STAYS_ENABLED:
+        return "duffel"
+    if liteapi_status() == "test":
+        return "liteapi"
+    return "mock"
 
 
 def groq_key_is_set() -> bool:

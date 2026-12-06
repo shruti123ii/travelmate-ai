@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import streamlit as st
 
-from travelmate import booking, config
+from travelmate import booking, config, llm
 from travelmate.agent import Agent
 from travelmate.itinerary import render_markdown
 from travelmate.llm import LLMError
@@ -25,6 +25,9 @@ if not config.groq_key_is_set():
 if config.duffel_status() == "refused_live":
     st.error("DUFFEL_ACCESS_TOKEN is a LIVE token. This app only accepts TEST tokens (duffel_test_...), "
              "so it is using sample flights and hotels instead.")
+if config.liteapi_status() == "refused_live":
+    st.error("LITEAPI_KEY is a PRODUCTION key. This app only accepts SANDBOX keys (sand_...), "
+             "so it is not using LiteAPI.")
 
 for key, default in {"requests_used": 0, "answer": None, "history": None, "data": {},
                      "tool_log": [], "stopped": None, "draft_ids": [], "bookings": []}.items():
@@ -54,6 +57,9 @@ def run_and_store(message: str) -> None:
         return
     st.session_state.requests_used += 1
     reset_call_counter()
+    waiting = st.empty()
+    llm.on_wait = lambda s: waiting.info(f"⏳ Groq's free tier allows a limited amount per minute. "
+                                         f"Waiting {s:.0f} seconds, then continuing...")
     try:
         with st.spinner("TravelMate is working on it... this can take up to a minute."):
             agent = Agent(build_tools(), system_prompt=TRAVEL_SYSTEM_PROMPT, verbose=False)
@@ -61,6 +67,9 @@ def run_and_store(message: str) -> None:
     except (LLMError, RuntimeError) as exc:
         st.error(str(exc))
         return
+    finally:
+        waiting.empty()
+        llm.on_wait = None
 
     # Keep only questions and final answers as memory (small and cheap for follow-ups)
     st.session_state.history = [m for m in result.history
@@ -121,7 +130,7 @@ with st.sidebar:
     prefs = st.multiselect("Preferences", PREFERENCES, default=["beaches", "no early mornings"])
     notes = st.text_area("Anything else?", placeholder="e.g. we are vegetarian, mobility needs...")
     generate = st.button("Generate trip", type="primary", use_container_width=True)
-    st.caption(f"Requests used: {st.session_state.requests_used}/{MAX_REQUESTS_PER_SESSION}")
+    requests_counter = st.empty()   # filled in at the end, after this run is counted
 
 follow_up = st.chat_input("Ask for changes, or say e.g. 'book the 10:30 outbound flight'",
                           disabled=st.session_state.answer is None)
@@ -152,11 +161,13 @@ elif follow_up:
 # ------------------------------------------------------------------ main area
 st.title("✈️ TravelMate AI")
 st.caption("An AI travel planner. Nothing is ever booked or paid for without your explicit approval.")
-SOURCE_TEXT = {"mock": "sample data", "duffel": "Duffel **test mode** (test airlines and made-up prices)"}
+SOURCE_TEXT = {"mock": "sample data", "duffel": "Duffel **test mode** (test airlines and made-up prices)",
+               "liteapi": "LiteAPI **sandbox** (real hotels, sandbox prices)"}
 st.info(f"**Flights:** {SOURCE_TEXT[config.flight_provider()]}. **Hotels:** {SOURCE_TEXT[config.hotel_provider()]}. "
         "All bookings are **test bookings** (no real reservation, no real payment). "
         "Weather and places come from real sources. Other costs are estimates.")
 
+requests_counter.caption(f"Requests used: {st.session_state.requests_used}/{MAX_REQUESTS_PER_SESSION}")
 if st.session_state.answer is None:
     st.markdown("👈 Fill in the form and press **Generate trip**.")
     st.stop()
@@ -210,7 +221,7 @@ with tab_hotels:
     for r in results:
         st.markdown(f"**Hotels in {r['city']}**, check-in {r['check_in']}")
         if r["options"]:
-            st.dataframe([{"Hotel": o["name"], "Stars": o["stars"],
+            st.dataframe([{"Hotel": o["name"], "Stars": o["stars"], "Room": o.get("room", ""),
                            "Per night (per room)": o["price_per_night_per_room"], "Rooms": o["rooms"],
                            "Nights": o["nights"], "Total": o["total_price"], "Currency": o["currency"]}
                           for o in r["options"]], hide_index=True)
@@ -261,9 +272,9 @@ with tab_weather:
 with tab_book:
     st.warning("**Test mode.** Confirming here creates a test booking only: no real reservation and no "
                "real payment. Nothing is booked until you press the Confirm button yourself.")
-    if config.flight_provider() == "duffel":
-        st.caption("Traveller details are sent only to Duffel (test mode) to make the test booking. "
-                   "They are never sent to the AI model or written to the audit log.")
+    if config.flight_provider() != "mock" or config.hotel_provider() != "mock":
+        st.caption("Traveller details are sent only to the booking provider (test mode) to make the test "
+                   "booking. They are never sent to the AI model or written to the audit log.")
     drafts = [d for d in (booking.get_draft(i) for i in st.session_state.draft_ids) if d]
     pending = [d for d in drafts if d.status == "pending"]
     if not drafts and not st.session_state.bookings:
@@ -275,28 +286,32 @@ with tab_book:
             st.markdown(f"**{d.title}**")
             st.write(f"Total: **{d.currency} {d.total_price:,.0f}**  ·  Draft {d.id}  ·  "
                      f"expires at {time.strftime('%H:%M', time.localtime(d.expires_at))}")
-            if d.provider == "duffel" and d.provider_currency != d.currency:
-                st.caption(f"Duffel charges exactly {d.provider_currency} {d.provider_total:,.2f} "
+            if d.provider != "mock" and d.provider_currency != d.currency:
+                st.caption(f"The provider charges exactly {d.provider_currency} {d.provider_total:,.2f} "
                            f"(test balance). The {d.currency} amount is an approximate conversion.")
             name = st.text_input("Lead traveller's full name", key=f"name_{d.id}")
             email = st.text_input("Email address", key=f"email_{d.id}")
             details = {"name": name, "email": email}
-            if d.travellers_needed:   # Duffel needs every traveller's details (sent only to Duffel)
+            if d.travellers_needed:   # the provider needs these details (sent only to the provider)
                 details["phone_number"] = st.text_input("Phone number with country code",
                                                         placeholder="+919876543210", key=f"phone_{d.id}")
                 details["travellers"] = []
+                fields = d.traveller_fields
                 for n in range(d.travellers_needed):
-                    st.markdown(f"Traveller {n + 1} (as on their ID)")
-                    c = st.columns(5 if d.kind == "flight" else 3)
-                    t = {"given_name": c[0].text_input("First name", key=f"gn_{d.id}_{n}"),
-                         "family_name": c[1].text_input("Last name", key=f"fn_{d.id}_{n}"),
-                         "born_on": c[2].date_input("Date of birth", value=None, key=f"dob_{d.id}_{n}",
-                                                    min_value=date(1900, 1, 1), max_value=date.today())}
-                    t["born_on"] = t["born_on"].isoformat() if t["born_on"] else ""
-                    if d.kind == "flight":
-                        t["title"] = c[3].selectbox("Title", booking.TITLES, key=f"ti_{d.id}_{n}")
-                        t["gender"] = c[4].selectbox("Gender", booking.GENDERS, key=f"ge_{d.id}_{n}",
-                                                     format_func={"m": "Male", "f": "Female"}.get)
+                    st.markdown(f"Guest for room {n + 1}" if d.provider == "liteapi"
+                                else f"Traveller {n + 1} (as on their ID)")
+                    c = iter(st.columns(2 + len(fields)))
+                    t = {"given_name": next(c).text_input("First name", key=f"gn_{d.id}_{n}"),
+                         "family_name": next(c).text_input("Last name", key=f"fn_{d.id}_{n}")}
+                    if "born_on" in fields:
+                        born = next(c).date_input("Date of birth", value=None, key=f"dob_{d.id}_{n}",
+                                                  min_value=date(1900, 1, 1), max_value=date.today())
+                        t["born_on"] = born.isoformat() if born else ""
+                    if "title" in fields:
+                        t["title"] = next(c).selectbox("Title", booking.TITLES, key=f"ti_{d.id}_{n}")
+                    if "gender" in fields:
+                        t["gender"] = next(c).selectbox("Gender", booking.GENDERS, key=f"ge_{d.id}_{n}",
+                                                        format_func={"m": "Male", "f": "Female"}.get)
                     details["travellers"].append(t)
             approved = st.checkbox(f"I have reviewed this and approve a TEST booking for "
                                    f"{d.currency} {d.total_price:,.0f}.", key=f"ok_{d.id}")
@@ -318,7 +333,7 @@ with tab_book:
             st.caption(f"{d.title}: {d.status.replace('_', ' ')}. Prepare a new draft if you still want it.")
         elif d.status == "check_needed":
             st.warning(f"{d.title}: we could not tell whether this test booking went through. "
-                       "Check Orders in your Duffel dashboard (test mode) before trying again.")
+                       f"Check the bookings in your {d.provider.title()} dashboard before trying again.")
 
     for rec in st.session_state.bookings:
         st.success(f"✅ {rec['title']}  ·  {rec['currency']} {rec['total_price']:,.0f}  ·  "

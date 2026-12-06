@@ -34,6 +34,7 @@ required = [
     "travelmate/tools/flights.py", "travelmate/tools/hotels.py",
     "travelmate/tools/places.py", "travelmate/tools/weather.py",
     "travelmate/__init__.py", "travelmate/tools/__init__.py", "travelmate/tools/duffel.py",
+    "travelmate/tools/liteapi.py",
 ]
 missing = [p for p in required if not (ROOT / p).exists()]
 report(not missing, "All project files exist" if not missing else f"Missing files: {missing}")
@@ -57,11 +58,25 @@ try:
         print("[INFO] Duffel TEST token found: flights use Duffel test mode"
               + (" and hotels use Duffel Stays." if config.DUFFEL_STAYS_ENABLED else "; hotels use sample data."))
     elif status == "missing":
-        print("[INFO] No DUFFEL_ACCESS_TOKEN: flights and hotels use sample data (that's fine).")
+        print("[INFO] No DUFFEL_ACCESS_TOKEN: flights use sample data (that's fine).")
     else:
         report(False, "DUFFEL_ACCESS_TOKEN is a LIVE token. Use a test token (duffel_test_...) instead.")
 except Exception as exc:
     report(False, f"Could not check the Duffel settings: {exc}")
+
+# 7. Optional: LiteAPI sandbox for hotels.
+try:
+    status = config.liteapi_status()
+    if status == "test":
+        print("[INFO] LiteAPI SANDBOX key found"
+              + (" (Duffel Stays is on, so it is used for hotels instead)." if config.hotel_provider() == "duffel"
+                 else ": hotels use the LiteAPI sandbox."))
+    elif status == "missing":
+        print("[INFO] No LITEAPI_KEY: hotels use sample data unless Duffel Stays is on (that's fine).")
+    else:
+        report(False, "LITEAPI_KEY is a PRODUCTION key. Use a sandbox key (sand_...) instead.")
+except Exception as exc:
+    report(False, f"Could not check the LiteAPI settings: {exc}")
 
 print()
 print("Setup looks good." if all_ok else "Fix the [FAIL] items above, then run this again.")

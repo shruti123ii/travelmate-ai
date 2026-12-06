@@ -5,12 +5,14 @@ import zlib
 from datetime import date, timedelta
 
 from travelmate import config, offers
-from travelmate.tools import duffel
+from travelmate.tools import duffel, liteapi
 from travelmate.tools.common import ToolError, geocode_city
 from travelmate.tools.flights import MOCK_LABEL, RATE_FROM_INR
 
 STAYS_LABEL = ("DUFFEL STAYS TEST MODE - real API in test mode; hotels and prices may be test data. "
                "Bookings are test bookings.")
+LITEAPI_LABEL = ("LITEAPI SANDBOX - real hotels from LiteAPI's sandbox; prices are sandbox data, not "
+                 "real quotes. Bookings are simulated test bookings.")
 MAX_STAYS_OPTIONS = 5
 SEARCH_RADIUS_KM = 5
 
@@ -35,6 +37,10 @@ def search_hotels(city: str, check_in: str, nights: int, guests: int = 1,
         if day < date.today():
             raise ToolError("That check-in date is in the past.")
         return _search_stays(city, day, nights, guests, max_price_per_night, currency)
+    if config.hotel_provider() == "liteapi":
+        if day < date.today():
+            raise ToolError("That check-in date is in the past.")
+        return _search_liteapi(city, day, nights, guests, max_price_per_night, currency)
     rooms = math.ceil(guests / 2)   # assume 2 guests per room
     short_name = city.split(",")[0].strip().title()   # "Panaji, India" -> "Panaji"
 
@@ -105,4 +111,54 @@ def _search_stays(city: str, check_in: date, nights: int, guests: int,
     if not options:
         note = "No test-mode hotels found" + (" under that nightly price." if results else " near this city.")
     return {"data_source": STAYS_LABEL, "city": city, "check_in": check_in.isoformat(),
+            "options": options, "note": note}
+
+
+def _search_liteapi(city: str, check_in: date, nights: int, guests: int,
+                    max_price_per_night: float | None, currency: str) -> dict:
+    """LiteAPI sandbox search near the city centre. Prices come back in the user's currency."""
+    lat, lon, _ = geocode_city(city)
+    rooms = math.ceil(guests / 2)
+    occupancies = [{"adults": 2} for _ in range(guests // 2)] + ([{"adults": 1}] if guests % 2 else [])
+    reply = liteapi.request("POST", liteapi.SEARCH_URL, "/hotels/rates", full=True, body={
+        "checkin": check_in.isoformat(), "checkout": (check_in + timedelta(days=nights)).isoformat(),
+        "currency": currency, "guestNationality": config.GUEST_NATIONALITY, "occupancies": occupancies,
+        "latitude": lat, "longitude": lon, "radius": SEARCH_RADIUS_KM * 1000,
+        "maxRatesPerHotel": 1, "includeHotelData": True, "limit": 30, "timeout": 15})
+    info = {h.get("id"): h for h in (reply or {}).get("hotels") or [] if isinstance(h, dict)}
+
+    priced = []
+    for hotel in (reply or {}).get("data") or []:
+        for offer in hotel.get("roomTypes") or []:
+            rate = offer.get("offerRetailRate") or {}
+            if rate.get("amount") is not None and offer.get("offerId"):
+                priced.append((float(rate["amount"]), rate.get("currency") or currency, hotel, offer))
+    priced.sort(key=lambda x: x[0])
+
+    options, seen = [], set()
+    for amount, cur, hotel, offer in priced:
+        if hotel.get("hotelId") in seen:
+            continue                                   # cheapest offer per hotel only
+        nightly = round(amount / nights / rooms, 2)
+        if max_price_per_night is not None and nightly > float(max_price_per_night):
+            continue
+        seen.add(hotel.get("hotelId"))
+        meta = info.get(hotel.get("hotelId"), {})
+        room = ((offer.get("rates") or [{}])[0]).get("name") or ""
+        options.append({
+            "id": offer["offerId"], "name": meta.get("name") or f"Hotel {hotel.get('hotelId')}",
+            "stars": meta.get("starRating") or meta.get("stars") or meta.get("rating"), "room": room,
+            "price_per_night_per_room": nightly, "rooms": rooms, "nights": nights,
+            "total_price": round(amount, 2), "currency": cur, "provider": "liteapi",
+            "provider_total": round(amount, 2), "provider_currency": cur,
+        })
+        if len(options) == MAX_STAYS_OPTIONS:
+            break
+    offers.register("hotel", options, {"city": city, "check_in": check_in.isoformat(), "nights": nights,
+                                       "guests": guests, "max_price_per_night": max_price_per_night,
+                                       "currency": currency, "rooms": rooms})
+    note = "Cheapest room per hotel, LiteAPI sandbox. Test bookings only."
+    if not options:
+        note = "No sandbox hotels found" + (" under that nightly price." if priced else " near this city.")
+    return {"data_source": LITEAPI_LABEL, "city": city, "check_in": check_in.isoformat(),
             "options": options, "note": note}

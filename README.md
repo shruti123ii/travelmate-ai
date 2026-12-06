@@ -3,8 +3,8 @@
 An AI travel-planning agent. Describe a trip and it searches for options, checks the weather, builds a
 day-by-day itinerary, calculates a budget, and prepares booking drafts that **only a human can confirm**.
 
-> **Status: learning project.** Flights and hotels use either clearly labelled **sample data** or the
-> **Duffel API in test mode**. Every booking is a **test booking** (no real reservation, no real payment).
+> **Status: learning project.** Flights and hotels use clearly labelled **sample data**, the
+> **Duffel API in test mode**, or the **LiteAPI sandbox**. Every booking is a **test booking** (no real reservation, no real payment).
 
 ## Features
 
@@ -12,7 +12,7 @@ day-by-day itinerary, calculates a budget, and prepares booking drafts that **on
 - Agent loop using Groq tool calling, with step and tool-call limits
 - **Real data:** weather (Open-Meteo) and places and restaurants (Geoapify / OpenStreetMap)
 - **Flights:** Duffel API in **test mode** when a test token is set, otherwise labelled sample data
-- **Hotels:** Duffel Stays in test mode (needs access approved by Duffel), otherwise labelled sample data
+- **Hotels:** LiteAPI sandbox (free key), or Duffel Stays in test mode (needs approval), otherwise sample data
 - Deterministic budget calculator and itinerary builder (the model never does the maths)
 - Human-in-the-loop booking: the AI can only create *drafts*; the Confirm button exists only in the app
 
@@ -24,11 +24,11 @@ day-by-day itinerary, calculates a budget, and prepares booking drafts that **on
 | Drafts only from real search results | No booking of invented options |
 | Explicit approval checkbox + button | No accidental bookings |
 | Drafts expire, and price is re-checked with the provider | No stale or changed-price bookings |
-| Only Duffel **test** tokens are accepted | A live token cannot make a real booking |
-| A booking request is never retried after a lost reply | No accidental double bookings |
+| Only Duffel **test** tokens and LiteAPI **sandbox** keys are accepted | A live key cannot make a real booking |
+| A booking request is never retried after a lost reply (LiteAPI also gets an idempotency reference) | No accidental double bookings |
 | Confirmed drafts cannot be confirmed again | No double bookings |
 | Audit log without personal data | Traceability and privacy |
-| Passenger details never go to the model (only to Duffel, to make the test booking) | Privacy |
+| Passenger details never go to the model (only to the provider, to make the test booking) | Privacy |
 
 ## Quick start
 
@@ -60,7 +60,17 @@ Get a Groq key at console.groq.com and a free Geoapify key at myprojects.geoapif
 
 In test mode you mostly get **Duffel Airways** (code ZZ), a test airline with made-up schedules and
 prices. Bookings use Duffel's unlimited test balance, and you can see them in the dashboard under Orders.
-Prices are converted approximately to your currency with daily ECB rates
+### Optional: LiteAPI sandbox (hotels, test bookings)
+
+1. Create a free account at liteapi.travel and copy the **sandbox** key from the Profile page.
+   Sandbox keys start with `sand_`. The app refuses production keys.
+2. Add it to `.env`: `LITEAPI_KEY=sand_...` (and `GUEST_NATIONALITY=IN`, or your country code).
+
+Hotels then come from the LiteAPI sandbox (real hotel names, sandbox prices). Bookings are simulated
+with a sandbox card and appear in the LiteAPI dashboard in sandbox mode. If Duffel Stays is also
+switched on, Duffel is used for hotels instead.
+
+Duffel flight prices are converted approximately to your currency with daily ECB rates
 ([Frankfurter](https://frankfurter.dev)); Duffel's exact amount is shown on the booking draft.
 Check free-tier limits yourself, as they change. Then:
 
@@ -68,6 +78,13 @@ Check free-tier limits yourself, as they change. Then:
 python check_setup.py      # verify the setup
 streamlit run app.py       # start the app
 ```
+
+### Groq free-tier limits
+
+Groq's free tier allows roughly 8,000 tokens per minute per model, counting the reply allowance too.
+To stay under it, the agent sends the model compact tool results (the app keeps the full data), caps
+each reply at `MAX_REPLY_TOKENS` (2,500), and shortens older results if a request still gets too big.
+If you hit the limit anyway, wait a minute, plan fewer days, or lower these values in `.env`.
 
 ## Tests
 
@@ -91,7 +108,7 @@ travelmate/
   budget.py             cost calculation
   itinerary.py          day-by-day planning
   offers.py, booking.py draft and confirmation gate
-  tools/                weather, places, flights, hotels, duffel (API client)
+  tools/                weather, places, flights, hotels, duffel and liteapi (API clients)
 tests/                  offline pytest suite
 ```
 
@@ -100,11 +117,12 @@ tests/                  offline pytest suite
 - Weather: [Open-Meteo.com](https://open-meteo.com). The free API is for non-commercial use.
 - Places and geocoding: [Geoapify](https://www.geoapify.com), © OpenStreetMap contributors.
 - Flights and hotels (test mode): [Duffel](https://duffel.com). Exchange rates: [Frankfurter](https://frankfurter.dev) (ECB).
+- Hotels (sandbox): [LiteAPI](https://www.liteapi.travel) by Nuitee.
 
 ## Limitations
 
-- Flight and hotel prices are **sample data** or **Duffel test-mode data**, not real quotes.
-- Duffel bookings are for adults only, one-way flights, and the cheapest room rate at a hotel.
+- Flight and hotel prices are **sample data**, **Duffel test-mode** or **LiteAPI sandbox** data, not real quotes.
+- Provider bookings are for adults only, one-way flights, and the cheapest room offer at a hotel.
 - Opening hours and ticket prices are not included for places.
 - The app is designed for one local user. A public deployment would need per-user storage.
 - Not travel, legal or financial advice.

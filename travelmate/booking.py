@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from travelmate import config, offers
-from travelmate.tools import duffel, flights, hotels
+from travelmate.tools import duffel, flights, hotels, liteapi
 from travelmate.tools.common import ToolError
 
 DRAFT_TTL_SECONDS = 15 * 60
@@ -18,6 +18,9 @@ AUDIT_LOG = config.PROJECT_ROOT / "booking_audit.log"
 MOCK_NOTICE = "TEST BOOKING: no real reservation was made and no payment was taken."
 DUFFEL_NOTICE = ("TEST BOOKING in Duffel test mode: no real reservation was made and no real money was "
                  "used. You can see it in your Duffel dashboard (test mode).")
+LITEAPI_NOTICE = ("TEST BOOKING in the LiteAPI sandbox: simulated, so no real reservation was made and no "
+                  "real money was used. You can see it in your LiteAPI dashboard (sandbox mode).")
+PROVIDER_ERRORS = (duffel.DuffelError, liteapi.LiteApiError)
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_PATTERN = re.compile(r"^\+[1-9]\d{6,14}$")            # E.164, e.g. +919876543210
 NAME_PATTERN = re.compile(r"^[^\W\d_][^\W\d_ '\-]*(?:[ '\-][^\W\d_]+)*$")   # letters, spaces, ' and -
@@ -45,21 +48,30 @@ class Draft:
     search_params: dict       # how to search again, to re-check a mock price
     created_at: float
     expires_at: float
-    provider: str = "mock"    # "mock" or "duffel"
+    provider: str = "mock"    # "mock", "duffel" or "liteapi"
     provider_total: float = 0.0       # the exact amount the provider charges
     provider_currency: str = ""
     status: str = "pending"   # pending, confirmed, cancelled, expired, price_changed, unavailable, check_needed
     confirmation_code: str | None = None
-    _quote_id: str | None = field(default=None, repr=False)   # Duffel Stays quote from the re-check
+    _checkout_id: str | None = field(default=None, repr=False)   # Duffel quote / LiteAPI prebook id
 
     @property
     def travellers_needed(self) -> int:
         """How many travellers' details the provider needs (mock bookings only need the lead)."""
-        if self.provider != "duffel":
-            return 0
-        if self.kind == "flight":
-            return len(self.details.get("passenger_ids") or [])
-        return int(self.search_params.get("guests") or 1)
+        if self.provider == "duffel":
+            if self.kind == "flight":
+                return len(self.details.get("passenger_ids") or [])
+            return int(self.search_params.get("guests") or 1)
+        if self.provider == "liteapi":
+            return int(self.search_params.get("rooms") or 1)   # LiteAPI wants one guest name per room
+        return 0
+
+    @property
+    def traveller_fields(self) -> tuple:
+        """Which details are needed for each traveller (always given_name and family_name too)."""
+        if self.provider == "duffel":
+            return ("born_on", "title", "gender") if self.kind == "flight" else ("born_on",)
+        return ()
 
 
 _DRAFTS: dict = {}
@@ -128,6 +140,8 @@ def _current_total(draft: Draft) -> float | None:
     """Ask the provider what this option costs NOW, in the provider's currency. None = gone."""
     if draft.provider == "duffel":
         return _duffel_current_total(draft)
+    if draft.provider == "liteapi":
+        return _liteapi_current_total(draft)
     if draft.kind == "flight":
         result = flights.search_flights(**draft.search_params)
     else:
@@ -155,12 +169,31 @@ def _duffel_current_total(draft: Draft) -> float | None:
             return None
         cheapest = min(rates, key=lambda r: float(r["total_amount"]))
         quote = duffel.request("POST", "/stays/quotes", body={"rate_id": cheapest["id"]})
-        draft._quote_id = quote["id"]
+        draft._checkout_id = quote["id"]
         return float(quote["total_amount"])
     except duffel.DuffelError as exc:
         if exc.status in (400, 404, 410, 422):    # expired or sold out
             return None
         raise BookingError(f"Could not re-check the price, so nothing was booked. {exc}")
+
+
+def _liteapi_current_total(draft: Draft) -> float | None:
+    """LiteAPI prebook: locks the rate for checkout and returns its current price."""
+    try:
+        data = liteapi.request("POST", liteapi.BOOK_URL, "/rates/prebook",
+                               body={"offerId": draft.offer_id, "usePaymentSdk": False})
+    except liteapi.LiteApiError as exc:
+        if exc.status in (400, 404, 409, 410, 422):    # offer expired or sold out
+            return None
+        raise BookingError(f"Could not re-check the price, so nothing was booked. {exc}")
+    price, currency = (data or {}).get("price"), (data or {}).get("currency")
+    if price is None:   # fall back to the offer price inside the prebook reply
+        rate = (((data or {}).get("roomTypes") or [{}])[0]).get("offerRetailRate") or {}
+        price, currency = rate.get("amount"), rate.get("currency")
+    if price is None or not data.get("prebookId") or (currency and currency != draft.provider_currency):
+        return None
+    draft._checkout_id = data["prebookId"]
+    return float(price)
 
 
 # ------------------------------------------------------------------ traveller details
@@ -189,16 +222,18 @@ def _validate_travellers(draft: Draft, passenger: dict) -> list[dict]:
         family = str(t.get("family_name", "")).strip()
         if not (NAME_PATTERN.match(given) and NAME_PATTERN.match(family)):
             raise BookingError(f"Traveller {n}: please enter a first and last name using letters only.")
-        try:
-            born = date.fromisoformat(str(t.get("born_on", "")))
-        except ValueError:
-            raise BookingError(f"Traveller {n}: please enter a date of birth.")
-        if born >= date.today() or (date.today() - born).days > 120 * 365:
-            raise BookingError(f"Traveller {n}: that date of birth does not look right.")
-        if (date.today() - born).days < 18 * 365:
-            raise BookingError(f"Traveller {n}: this version only books adult travellers (18+).")
-        item = {"given_name": given, "family_name": family, "born_on": born.isoformat()}
-        if draft.kind == "flight":
+        item = {"given_name": given, "family_name": family}
+        if "born_on" in draft.traveller_fields:
+            try:
+                born = date.fromisoformat(str(t.get("born_on", "")))
+            except ValueError:
+                raise BookingError(f"Traveller {n}: please enter a date of birth.")
+            if born >= date.today() or (date.today() - born).days > 120 * 365:
+                raise BookingError(f"Traveller {n}: that date of birth does not look right.")
+            if (date.today() - born).days < 18 * 365:
+                raise BookingError(f"Traveller {n}: this version only books adult travellers (18+).")
+            item["born_on"] = born.isoformat()
+        if "title" in draft.traveller_fields:
             title, gender = str(t.get("title", "")).lower(), str(t.get("gender", "")).lower()
             if title not in TITLES or gender not in GENDERS:
                 raise BookingError(f"Traveller {n}: please choose a title and gender.")
@@ -223,17 +258,37 @@ def _place_duffel_booking(draft: Draft, email: str, phone: str, travellers: list
             _audit("ALERT_live_order", draft, order_id=order.get("id"))
         return order.get("booking_reference") or order["id"]
     booked = duffel.request("POST", "/stays/bookings", body={
-        "quote_id": draft._quote_id, "email": email, "phone_number": phone, "guests": travellers})
+        "quote_id": draft._checkout_id, "email": email, "phone_number": phone, "guests": travellers})
     if booked.get("live_mode"):
         _audit("ALERT_live_order", draft, order_id=booked.get("id"))
     return booked.get("reference") or booked.get("confirmation") or booked["id"]
 
 
+def _place_liteapi_booking(draft: Draft, name: str, email: str, phone: str, travellers: list[dict]) -> str:
+    """Create the simulated booking in the LiteAPI SANDBOX. Returns the booking reference."""
+    if config.liteapi_status() != "test":           # never with a production key
+        raise BookingError("Only the LiteAPI SANDBOX is allowed. Nothing was booked.")
+    lead_first, _, lead_last = name.partition(" ")
+    booked = liteapi.request("POST", liteapi.BOOK_URL, "/rates/book", body={
+        "prebookId": draft._checkout_id,
+        "clientReference": draft.id,          # LiteAPI uses this to refuse a duplicate booking
+        "holder": {"firstName": lead_first, "lastName": lead_last or lead_first, "email": email, "phone": phone},
+        "guests": [{"occupancyNumber": n, "firstName": t["given_name"], "lastName": t["family_name"],
+                    "email": email} for n, t in enumerate(travellers, start=1)],
+        "payment": {"method": "ACC_CREDIT_CARD"}})   # sandbox: simulated card payment
+    if booked.get("sandbox") is False:
+        _audit("ALERT_live_order", draft, order_id=booked.get("bookingId"))
+    if str(booked.get("status", "CONFIRMED")).upper() != "CONFIRMED":
+        raise liteapi.LiteApiError(f"LiteAPI did not confirm the booking (status {booked.get('status')}).")
+    return booked.get("hotelConfirmationCode") or booked["bookingId"]
+
+
 def confirm_booking(draft_id: str, passenger: dict, user_confirmed, now: float | None = None) -> dict:
     """Make a TEST booking. Only the app's Confirm button calls this, never the AI.
 
-    passenger = {"name", "email"} for sample bookings. Duffel bookings also need
-    "phone_number" and "travellers": one {title, gender, given_name, family_name, born_on} each."""
+    passenger = {"name", "email"} for sample bookings. Duffel and LiteAPI bookings also need
+    "phone_number" and "travellers": one dict each with given_name, family_name and the fields
+    listed in draft.traveller_fields."""
     if user_confirmed is not True:
         _audit("rejected", reason="no explicit approval", draft_id=draft_id)
         raise BookingError("Booking needs your explicit approval. Tick the approval box first.")
@@ -263,18 +318,23 @@ def confirm_booking(draft_id: str, passenger: dict, user_confirmed, now: float |
         raise PriceChangedError(f"The price changed from {old:,.2f} to {current:,.2f} {draft.provider_currency}. "
                                 "Nothing was booked. Please prepare a new draft and review it.")
 
-    if draft.provider == "duffel":
+    if draft.provider in ("duffel", "liteapi"):
+        label = "Duffel" if draft.provider == "duffel" else "LiteAPI"
+        phone = passenger["phone_number"].replace(" ", "")
         try:
-            code = _place_duffel_booking(draft, email, passenger["phone_number"].replace(" ", ""), travellers)
-        except duffel.DuffelError as exc:
+            if draft.provider == "duffel":
+                code = _place_duffel_booking(draft, email, phone, travellers)
+            else:
+                code = _place_liteapi_booking(draft, name, email, phone, travellers)
+        except PROVIDER_ERRORS as exc:
             if exc.outcome_unknown:
                 draft.status = "check_needed"     # do NOT retry: it may have gone through
                 _audit("outcome_unknown", draft)
-                raise BookingError("We could not tell whether the test booking went through. Do not try "
-                                   "again: check Orders in your Duffel dashboard (test mode) first.")
+                raise BookingError(f"We could not tell whether the test booking went through. Do not try "
+                                   f"again: check the bookings in your {label} dashboard (test mode) first.")
             _audit("provider_refused", draft, status=exc.status)
-            raise BookingError(f"Duffel did not accept the test booking, so nothing was booked. {exc}")
-        notice = DUFFEL_NOTICE
+            raise BookingError(f"{label} did not accept the test booking, so nothing was booked. {exc}")
+        notice = DUFFEL_NOTICE if draft.provider == "duffel" else LITEAPI_NOTICE
     else:
         code = "MOCK-" + secrets.token_hex(3).upper()
         notice = MOCK_NOTICE
