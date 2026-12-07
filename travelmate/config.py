@@ -42,6 +42,8 @@ def flight_provider() -> str:
 
 # LiteAPI (Nuitee) for hotels. Only SANDBOX keys (sand_... or sandbox_...) are accepted.
 LITEAPI_KEY = os.getenv("LITEAPI_KEY", "").strip()
+# Start the app in demo mode (useful for a public deployment, so visitors don't use up your Groq quota)
+DEMO_MODE_DEFAULT = os.getenv("DEMO_MODE_DEFAULT", "false").strip().lower() in ("1", "true", "yes")
 GUEST_NATIONALITY = os.getenv("GUEST_NATIONALITY", "IN").strip().upper() or "IN"   # ISO country code
 
 

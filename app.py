@@ -10,7 +10,7 @@ from travelmate.llm import LLMError
 from travelmate.toolkit import TRAVEL_SYSTEM_PROMPT, build_tools
 from travelmate.tools.common import ToolError, geocode_city, reset_call_counter
 
-st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide")
+st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide", initial_sidebar_state="expanded")
 st.markdown(ui.styles(), unsafe_allow_html=True)
 
 MAX_REQUESTS_PER_SESSION = 10   # protects your free API quota
@@ -132,7 +132,7 @@ with st.sidebar:
     style = st.selectbox("Spending style", ["budget", "standard", "comfort"], index=1)
     prefs = st.multiselect("Preferences", PREFERENCES, default=["beaches", "no early mornings"])
     notes = st.text_area("Anything else?", placeholder="e.g. we are vegetarian, mobility needs...")
-    demo_mode = st.toggle("🎬 Demo mode", value=not config.groq_key_is_set(),
+    demo_mode = st.toggle("🎬 Demo mode", value=config.DEMO_MODE_DEFAULT or not config.groq_key_is_set(),
                           help="Shows a saved trip instantly, without calling the AI. Handy for presentations "
                                "or when the Groq limit is reached.")
     generate = st.button("Show demo trip" if demo_mode else "Generate trip", type="primary",
@@ -192,7 +192,8 @@ def pick_destination() -> None:
 
 
 st.markdown(ui.hero(st.session_state.hero_start, SOURCE_NAME[config.flight_provider()],
-                    SOURCE_NAME[config.hotel_provider()]), unsafe_allow_html=True)
+                    SOURCE_NAME[config.hotel_provider()], has_trip=st.session_state.answer is not None),
+            unsafe_allow_html=True)
 with st.container(key="hero_controls"):
     current = ui.DESTINATIONS[st.session_state.hero_start]
     b1, b2, b3 = st.columns(3)
@@ -217,6 +218,7 @@ st.markdown(ui.overview(data_for("search_flights"), data_for("search_hotels"), b
 if budget_result and not budget_result["within_budget"]:
     st.warning("This plan is over your budget. See the suggestions in the Summary or Cost tab.")
 
+st.markdown('<div id="trip-tabs"></div>', unsafe_allow_html=True)
 tab_summary, tab_flights, tab_hotels, tab_plan, tab_cost, tab_weather, tab_book = st.tabs(
     ["Summary", "Flights", "Hotels", "Itinerary", "Cost breakdown", "Weather", "Bookings"])
 

@@ -75,7 +75,11 @@ CSS = """
 .stApp { background: radial-gradient(1100px 600px at 90% -10%, rgba(255,247,225,.75) 0%, transparent 60%),
    radial-gradient(900px 600px at 0% 100%, rgba(115,127,53,.18) 0%, transparent 60%), #EAD39D; color: var(--ink); }
 [data-testid="stHeader"] { background: transparent; }
-[data-testid="stToolbar"], #MainMenu, footer { visibility: hidden; }
+[data-testid="stAppDeployButton"], [data-testid="stMainMenu"], #MainMenu, footer { display: none !important; }
+/* the button that re-opens a collapsed sidebar: make it easy to find */
+[data-testid="stExpandSidebarButton"] { visibility: visible !important; background: var(--meadow) !important;
+   color: var(--accent) !important; border-radius: 999px; box-shadow: 0 4px 14px rgba(13,59,22,.35); }
+[data-testid="stExpandSidebarButton"] * { color: var(--accent) !important; fill: var(--accent) !important; }
 .block-container { padding-top: 1.2rem; max-width: 1250px; }
 h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-weight: 400 !important; }
 
@@ -99,7 +103,7 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .tm-links { display: flex; gap: 34px; font-size: .92rem; color: #fff; opacity: .92; }
 .tm-links a { color: #fff !important; text-decoration: none !important; }
 .tm-links a:hover { color: var(--accent) !important; }
-.tm-icons { display: flex; gap: 16px; font-size: 1rem; opacity: .9; }
+.tm-nav-note { font-size: .78rem; color: rgba(255,255,255,.75); }
 .tm-body { display: flex; gap: 36px; align-items: flex-end; margin-top: 120px; }
 .tm-copy { flex: 0 0 39%; }
 .tm-kicker { display: flex; flex-direction: column; gap: 10px; color: #fff; font-size: 1rem; }
@@ -218,7 +222,7 @@ def styles() -> str:
 
 
 # ------------------------------------------------------------------ hero
-def hero(start: int, flight_source: str, hotel_source: str) -> str:
+def hero(start: int, flight_source: str, hotel_source: str, has_trip: bool = False) -> str:
     cards = []
     for n in range(len(DESTINATIONS)):
         d = DESTINATIONS[(start + n) % len(DESTINATIONS)]
@@ -229,13 +233,15 @@ def hero(start: int, flight_source: str, hotel_source: str) -> str:
         cards.append(f"<div class='tm-card{active}' style=\"background-image:{bg}\">{emoji}"
                      f"<div class='tm-label'><b>{escape(d['name'])}</b><small>{escape(d['country'])}</small></div></div>")
     progress = (start % len(DESTINATIONS) + 1) / len(DESTINATIONS) * 100
+    # only links whose section is on the page right now (the anchors live further down)
+    links = ('<a href="#trip">Your trip</a><a href="#trip-tabs">Flights, hotels and bookings</a>' if has_trip
+             else '<a href="#how">How it works</a>')
     return _compact(f"""
     <div class="tm-hero">
       <div class="tm-nav">
         <div class="tm-logo">TRAVEL<span>MATE</span> AI</div>
-        <div class="tm-links"><a href="#plan">Plan</a><a href="#how">How it works</a>
-          <a href="#trip">Your trip</a><a href="#trip">Bookings</a></div>
-        <div class="tm-icons">🔍 👤</div>
+        <div class="tm-links">{links}</div>
+        <div class="tm-nav-note">Test bookings only</div>
       </div>
       <div class="tm-body">
         <div class="tm-copy">
@@ -244,7 +250,7 @@ def hero(start: int, flight_source: str, hotel_source: str) -> str:
           <div class="tm-lead">Tell TravelMate where you want to go. It checks the weather, finds real places,
             compares {escape(flight_source)} flights and {escape(hotel_source)} hotels, builds a day-by-day plan
             and keeps you on budget. Nothing is booked until you approve it.</div>
-          <div class="tm-cta"><div class="tm-dot">✈</div><div class="tm-pill">Start with the form on the left</div></div>
+          <div class="tm-cta"><div class="tm-dot">✈</div><div class="tm-pill">Fill in the trip form to start</div></div>
         </div>
         <div class="tm-cards">{''.join(cards)}</div>
       </div>
