@@ -10,7 +10,7 @@ from travelmate.llm import LLMError
 from travelmate.toolkit import TRAVEL_SYSTEM_PROMPT, build_tools
 from travelmate.tools.common import ToolError, geocode_city, reset_call_counter
 
-st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide")
 st.markdown(ui.styles(), unsafe_allow_html=True)
 
 MAX_REQUESTS_PER_SESSION = 10   # protects your free API quota
