@@ -171,6 +171,9 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .tm-book { display: inline-block; margin-top: 10px; font-size: .78rem; font-weight: 600; color: var(--meadow) !important;
    border: 1px solid var(--meadow); border-radius: 999px; padding: 3px 12px; text-decoration: none !important; }
 .tm-book:hover { background: var(--meadow); color: var(--accent) !important; }
+.tm-split { margin-top: 12px; font-size: .74rem; color: var(--muted); }
+.tm-split div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.tm-split b { color: var(--ink); font-weight: 600; white-space: nowrap; }
 .tm-bar { height: 8px; background: rgba(13,59,22,.15); border-radius: 99px; margin-top: 12px; overflow: hidden; }
 .tm-bar i { display: block; height: 100%; border-radius: 99px; }
 
@@ -303,6 +306,18 @@ def _book_link(url: str | None, site: str) -> str:
             f"Book on {escape(site)} ↗</a>")
 
 
+def _budget_split(budget: dict) -> str:
+    """Where the total goes: flights both ways, hotel, and the estimated rest."""
+    amounts = {i["label"]: float(i["amount"]) for i in budget.get("items", [])}
+    flights = amounts.get("Outbound flights", 0) + amounts.get("Return flights", 0)
+    hotel = amounts.get("Hotel", 0)
+    rest = float(budget.get("total_estimated") or 0) - flights - hotel
+    cur = budget.get("currency", "")
+    rows = [("Flights (both ways)", flights), ("Hotel", hotel), ("Food, transport, activities (est.)", rest)]
+    return "<div class='tm-split'>" + "".join(
+        f"<div><span>{escape(label)}</span><b>{_money(value, cur)}</b></div>" for label, value in rows) + "</div>"
+
+
 def overview(flight_results: list, hotel_results: list, budget: dict | None) -> str:
     amounts = {i["label"]: i["amount"] for i in (budget or {}).get("items", [])}
     out, out_r = _chosen(flight_results[:1], amounts.get("Outbound flights"))
@@ -311,6 +326,12 @@ def overview(flight_results: list, hotel_results: list, budget: dict | None) -> 
 
     def flight_tile(tag, o, r):
         if not o:
+            guessed = amounts.get(f"{tag} flights")
+            if guessed and budget:   # the budget used an estimate for this leg
+                return (f"<div class='tm-tile'><div class='tm-tag'>{tag} · estimate</div>"
+                        f"<div class='tm-big'>{_money(guessed, budget['currency'])}</div>"
+                        f"<div class='tm-sub'>Not searched yet, so the budget assumes the same price as "
+                        f"the other flight. Ask: \"find my {tag.lower()} flight\".</div></div>")
             return f"<div class='tm-tile'><div class='tm-tag'>{tag}</div><div class='tm-big'>—</div>" \
                    f"<div class='tm-sub'>No flight chosen yet</div></div>"
         arrive = f" → {escape(str(o['arrival_time']))}" if o.get("arrival_time") else ""
@@ -344,7 +365,8 @@ def overview(flight_results: list, hotel_results: list, budget: dict | None) -> 
                        f"<div class='tm-big'>{_money(budget['total_estimated'], budget['currency'])}</div>"
                        f"<div class='tm-sub'>of {_money(budget['budget'], budget['currency'])} · "
                        f"{_money(budget['remaining'], budget['currency'])} left</div>"
-                       f"<div class='tm-bar'><i style='width:{used:.0f}%;background:{color}'></i></div></div>")
+                       f"<div class='tm-bar'><i style='width:{used:.0f}%;background:{color}'></i></div>"
+                       f"{_budget_split(budget)}</div>")
     else:
         budget_tile = ("<div class='tm-tile'><div class='tm-tag'>Budget</div><div class='tm-big'>—</div>"
                        "<div class='tm-sub'>Not calculated yet</div></div>")

@@ -7,7 +7,7 @@ import streamlit as st
 from travelmate import auth, booking, config, db, demo, links, llm, ui
 from travelmate.agent import Agent
 from travelmate.llm import LLMError
-from travelmate.toolkit import TRAVEL_SYSTEM_PROMPT, build_tools
+from travelmate.toolkit import TRAVEL_SYSTEM_PROMPT, build_tools, trip_completion_check
 from travelmate.tools.common import ToolError, geocode_city, reset_call_counter
 
 st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide")
@@ -108,7 +108,8 @@ def run_and_store(message: str) -> None:
                                          f"Waiting {s:.0f} seconds, then continuing...")
     try:
         with st.spinner("TravelMate is working on it... this can take up to a minute."):
-            agent = Agent(build_tools(), system_prompt=TRAVEL_SYSTEM_PROMPT, verbose=False)
+            agent = Agent(build_tools(), system_prompt=TRAVEL_SYSTEM_PROMPT, verbose=False,
+                          completion_check=trip_completion_check)
             result = agent.run(message, history=st.session_state.history)
     except (LLMError, RuntimeError) as exc:
         st.error(str(exc))

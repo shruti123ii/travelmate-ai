@@ -49,12 +49,13 @@ class AgentResult:
 class Agent:
     def __init__(self, tools: list[ToolSpec], system_prompt: str = DEFAULT_SYSTEM_PROMPT,
                  max_steps: int | None = None, max_tool_calls: int | None = None,
-                 verbose: bool = True):
+                 verbose: bool = True, completion_check: Optional[Callable[[list], Optional[str]]] = None):
         self.tools = {t.name: t for t in tools}
         self.system_prompt = system_prompt
         self.max_steps = max_steps or config.MAX_AGENT_STEPS
         self.max_tool_calls = max_tool_calls or config.MAX_TOOL_CALLS
         self.verbose = verbose
+        self.completion_check = completion_check   # can send the model back once if work is missing
         self.last_result = None
 
     # ---------- run ONE tool safely ----------
@@ -92,7 +93,7 @@ class Agent:
                     + [{"role": "user", "content": user_message}])
         schemas = [t.schema() for t in self.tools.values()]
         log, seen = [], set()
-        nudges = 0
+        nudges, checks = 0, 0
 
         for step in range(1, self.max_steps + 1):
             _fit_token_budget(messages, schemas)
@@ -110,6 +111,12 @@ class Agent:
                     nudges += 1   # the model went quiet: ask it to continue (at most twice)
                     messages.append({"role": "user", "content":
                                      "Please continue: call the next tool you need, or give your final answer."})
+                    continue
+                missing = self.completion_check(log) if self.completion_check and checks < 2 else None
+                if missing:      # the plan is incomplete (e.g. no return flight): send it back
+                    checks += 1
+                    messages.append({"role": "assistant", "content": reply.content or ""})
+                    messages.append({"role": "user", "content": missing})
                     continue
                 answer = reply.content or ""
                 messages.append({"role": "assistant", "content": answer})
