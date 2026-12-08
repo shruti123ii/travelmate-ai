@@ -22,7 +22,7 @@ def load() -> dict | None:
         if all(k in trip for k in KEYS):
             trip = {k: trip[k] for k in KEYS}
             trip["tool_log"] = [tuple(x) for x in trip["tool_log"]]
-            _register_sample_options(trip["data"])
+            register_sample_options(trip["data"])
             return trip
     return None
 
@@ -33,7 +33,7 @@ def save(trip: dict) -> None:
     SAVED.write_text(json.dumps(clean, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
 
 
-def _register_sample_options(data: dict) -> None:
+def register_sample_options(data: dict) -> None:
     """Sample (mock) options can still be drafted and test-booked from a demo trip, because the sample
     search gives the same results again. Options from Duffel or LiteAPI have expired by now, so they are
     shown but not registered (a draft for them would be refused)."""

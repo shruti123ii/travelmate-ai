@@ -58,11 +58,11 @@ def search_hotels(city: str, check_in: str, nights: int, guests: int = 1,
             "price_per_night_per_room": nightly, "rooms": rooms, "nights": nights,
             "total_price": round(nightly * nights * rooms, 2), "currency": currency,
         })
-    offers.register("hotel", options, {"city": city, "check_in": check_in, "nights": nights,
-                                       "guests": guests, "max_price_per_night": max_price_per_night,
-                                       "currency": currency})
+    params = {"city": city, "check_in": check_in, "nights": nights, "guests": guests,
+              "max_price_per_night": max_price_per_night, "currency": currency}
+    offers.register("hotel", options, params)
     result = {"data_source": MOCK_LABEL, "city": city, "check_in": check_in, "options": options,
-              "note": "Sample hotels. Test bookings only."}
+              "note": "Sample hotels. Test bookings only.", "_search_params": params}
     if not options:
         result["note"] = "No sample hotels fit under that nightly price."
     return result

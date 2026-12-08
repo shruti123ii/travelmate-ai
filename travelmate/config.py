@@ -20,6 +20,11 @@ MAX_TOOL_CALLS = 30        # most total tool calls per request
 # Groq's free tier limits each request (input + reserved reply) to about 8,000 tokens per minute.
 MAX_REPLY_TOKENS = int(os.getenv("MAX_REPLY_TOKENS", "2500"))      # room reserved for each reply
 MAX_REQUEST_TOKENS = int(os.getenv("MAX_REQUEST_TOKENS", "7500"))  # keep each request under this
+# Database (Phase 11). Default: a local SQLite file. For data that survives restarts on Streamlit
+# Cloud, set DATABASE_URL to a hosted Postgres (e.g. Supabase or Neon) and add psycopg[binary].
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip() or f"sqlite:///{(PROJECT_ROOT / 'travelmate.db').as_posix()}"
+# Live AI trips need an account (protects the Groq quota on a public site). Demo mode never does.
+REQUIRE_LOGIN_FOR_LIVE = os.getenv("REQUIRE_LOGIN_FOR_LIVE", "true").strip().lower() in ("1", "true", "yes")
 BOOKING_MODE = "test"      # only test bookings: mock, or Duffel TEST mode. Never real ones.
 
 # Duffel (Phase 10). Only TEST tokens (duffel_test_...) are accepted; live tokens are refused.

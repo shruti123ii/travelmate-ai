@@ -2,3 +2,5 @@ groq
 streamlit
 python-dotenv
 requests
+sqlalchemy>=2.0
+psycopg[binary]>=3.2

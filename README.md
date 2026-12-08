@@ -25,6 +25,20 @@ day-by-day itinerary, calculates a budget, and prepares booking drafts that **on
   `demo/my_demo_trip.json` if you saved one with **Save as demo trip**, otherwise the bundled example
   in `demo/demo_trip.json`. Useful for presentations or when the Groq limit is reached.
 
+## Accounts and database
+
+- **Sign up / log in** in the sidebar. Passwords are stored only as salted **scrypt** hashes (Python's
+  `hashlib`), never as text, and a failed log-in never says whether the username or the password was wrong.
+  Five wrong attempts pause log-in for a minute.
+- Each account keeps its **trips** (saved automatically, reopened from **My trips**) and its **booking
+  drafts and test bookings**, which survive refreshes and restarts. Only the owner can confirm or cancel.
+- Live AI trips need an account (`REQUIRE_LOGIN_FOR_LIVE=true`); demo mode never does.
+- The database is **SQLite** (`travelmate.db`) by default, through SQLAlchemy. Set `DATABASE_URL` to a
+  Postgres address (for example a free Neon or Supabase database) to switch, with no code changes.
+- On Streamlit Community Cloud the SQLite file is wiped when the app restarts or redeploys, so use
+  Postgres there if accounts must last.
+- You stay logged in until you refresh or close the page.
+
 ## Safety design
 
 | Safeguard | Purpose |

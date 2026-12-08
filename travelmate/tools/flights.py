@@ -53,10 +53,12 @@ def _search_mock(origin: str, destination: str, date_: str, travellers: int, cur
             "price_per_person": per_person, "total_price": round(per_person * travellers, 2),
             "currency": currency,
         })
-    offers.register("flight", options, {"origin": origin, "destination": destination, "date_": date_,
-                                        "travellers": travellers, "currency": currency})
+    params = {"origin": origin, "destination": destination, "date_": date_,
+              "travellers": travellers, "currency": currency}
+    offers.register("flight", options, params)
+    # _search_params lets a saved trip re-register these sample options later (the model never sees it)
     return {"data_source": MOCK_LABEL, "travellers": travellers, "options": options,
-            "note": "One-way sample fares. Test bookings only."}
+            "note": "One-way sample fares. Test bookings only.", "_search_params": params}
 
 def _hhmm(iso_datetime: str) -> str:
     return (iso_datetime or "")[11:16]

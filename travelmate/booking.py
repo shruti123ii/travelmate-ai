@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from travelmate import config, offers
+from travelmate import config, db, offers
 from travelmate.tools import duffel, flights, hotels, liteapi
 from travelmate.tools.common import ToolError
 
@@ -21,6 +21,7 @@ DUFFEL_NOTICE = ("TEST BOOKING in Duffel test mode: no real reservation was made
 LITEAPI_NOTICE = ("TEST BOOKING in the LiteAPI sandbox: simulated, so no real reservation was made and no "
                   "real money was used. You can see it in your LiteAPI dashboard (sandbox mode).")
 PROVIDER_ERRORS = (duffel.DuffelError, liteapi.LiteApiError)
+NOTICES = {"mock": MOCK_NOTICE, "duffel": DUFFEL_NOTICE, "liteapi": LITEAPI_NOTICE}
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_PATTERN = re.compile(r"^\+[1-9]\d{6,14}$")            # E.164, e.g. +919876543210
 NAME_PATTERN = re.compile(r"^[^\W\d_][^\W\d_ '\-]*(?:[ '\-][^\W\d_]+)*$")   # letters, spaces, ' and -
@@ -53,6 +54,7 @@ class Draft:
     provider_currency: str = ""
     status: str = "pending"   # pending, confirmed, cancelled, expired, price_changed, unavailable, check_needed
     confirmation_code: str | None = None
+    user_id: int | None = None        # the account that owns this draft (None = guest)
     _checkout_id: str | None = field(default=None, repr=False)   # Duffel quote / LiteAPI prebook id
 
     @property
@@ -74,7 +76,27 @@ class Draft:
         return ()
 
 
-_DRAFTS: dict = {}
+_DRAFTS: dict = {}          # in-memory cache; the database is the lasting copy
+_STORED = ("id", "kind", "offer_id", "title", "total_price", "currency", "details", "search_params",
+           "created_at", "expires_at", "provider", "provider_total", "provider_currency", "status",
+           "confirmation_code", "user_id")
+
+
+def _persist(draft: Draft) -> None:
+    """Save the draft to the database. A database problem is logged but never blocks the person."""
+    row = {k: getattr(draft, k) for k in _STORED}
+    row["checkout_id"] = draft._checkout_id
+    try:
+        db.save_draft(row)
+    except Exception as exc:          # noqa: BLE001 - any database error
+        _audit("db_error", draft, error=type(exc).__name__)
+
+
+def _from_row(row: dict) -> Draft:
+    fields = {k: row[k] for k in _STORED}
+    draft = Draft(**fields)
+    draft._checkout_id = row.get("checkout_id")
+    return draft
 
 
 def _audit(event: str, draft: Draft | None = None, **extra) -> None:
@@ -99,13 +121,44 @@ def _title(kind: str, o: dict) -> str:
 
 def get_draft(draft_id: str, now: float | None = None) -> Draft | None:
     draft = _DRAFTS.get(draft_id)
+    if draft is None:                 # not in memory (e.g. after a restart): load it from the database
+        try:
+            row = db.load_draft(draft_id)
+        except Exception:             # noqa: BLE001
+            row = None
+        if row:
+            draft = _DRAFTS[draft_id] = _from_row(row)
     if draft and draft.status == "pending" and (time.time() if now is None else now) > draft.expires_at:
         draft.status = "expired"
         _audit("expired", draft)
+        _persist(draft)
     return draft
 
 
-def create_draft(offer_id: str, now: float | None = None) -> Draft:
+def list_user_drafts(user_id: int) -> list[Draft]:
+    """Every draft and booking of one account, newest first."""
+    try:
+        rows = db.list_drafts(user_id)
+    except Exception:                 # noqa: BLE001
+        return []
+    return [d for d in (get_draft(r["id"]) for r in rows) if d]
+
+
+def assign_owner(draft_id: str, user_id: int | None) -> None:
+    """Give an unowned draft (e.g. one the assistant prepared) to the logged-in account."""
+    draft = get_draft(draft_id)
+    if draft and user_id is not None and draft.user_id is None:
+        draft.user_id = user_id
+        _persist(draft)
+
+
+def _check_owner(draft: Draft, user_id: int | None) -> None:
+    if draft.user_id is not None and draft.user_id != user_id:
+        _audit("rejected", draft, reason="not the owner")
+        raise BookingError("This draft belongs to another account.")
+
+
+def create_draft(offer_id: str, now: float | None = None, user_id: int | None = None) -> Draft:
     """Make a draft from a REAL search result. Nothing is booked."""
     now = time.time() if now is None else now
     entry = offers.lookup(str(offer_id))
@@ -113,7 +166,8 @@ def create_draft(offer_id: str, now: float | None = None) -> Draft:
         raise BookingError("That option was not found in any search result, so it cannot be booked. "
                            "Search again and choose one of the results.")
     for existing in list(_DRAFTS.values()):      # reuse a still-pending draft for the same option
-        if existing.offer_id == offer_id and get_draft(existing.id, now).status == "pending":
+        if (existing.offer_id == offer_id and existing.user_id == user_id
+                and get_draft(existing.id, now).status == "pending"):
             return existing
     option = entry["option"]
     provider = option.get("provider", "mock")
@@ -122,16 +176,19 @@ def create_draft(offer_id: str, now: float | None = None) -> Draft:
                   currency=option["currency"], details=option, search_params=entry["search_params"],
                   created_at=now, expires_at=now + DRAFT_TTL_SECONDS, provider=provider,
                   provider_total=float(option.get("provider_total", option["total_price"])),
-                  provider_currency=option.get("provider_currency", option["currency"]))
+                  provider_currency=option.get("provider_currency", option["currency"]), user_id=user_id)
     _DRAFTS[draft.id] = draft
+    _persist(draft)
     _audit("draft_created", draft)
     return draft
 
 
-def cancel_draft(draft_id: str) -> None:
+def cancel_draft(draft_id: str, user_id: int | None = None) -> None:
     draft = get_draft(draft_id)
     if draft and draft.status == "pending":
+        _check_owner(draft, user_id)
         draft.status = "cancelled"
+        _persist(draft)
         _audit("cancelled", draft)
 
 
@@ -283,7 +340,8 @@ def _place_liteapi_booking(draft: Draft, name: str, email: str, phone: str, trav
     return booked.get("hotelConfirmationCode") or booked["bookingId"]
 
 
-def confirm_booking(draft_id: str, passenger: dict, user_confirmed, now: float | None = None) -> dict:
+def confirm_booking(draft_id: str, passenger: dict, user_confirmed, now: float | None = None,
+                    user_id: int | None = None) -> dict:
     """Make a TEST booking. Only the app's Confirm button calls this, never the AI.
 
     passenger = {"name", "email"} for sample bookings. Duffel and LiteAPI bookings also need
@@ -298,6 +356,14 @@ def confirm_booking(draft_id: str, passenger: dict, user_confirmed, now: float |
     draft = get_draft(draft_id, now)
     if draft is None:
         raise BookingError("Draft not found.")
+    _check_owner(draft, user_id)
+    try:
+        return _confirm(draft, passenger)
+    finally:
+        _persist(draft)               # whatever happened (booked, refused, check needed) is saved
+
+
+def _confirm(draft: Draft, passenger: dict) -> dict:
     if draft.status != "pending":
         _audit("rejected", draft, reason=f"status is {draft.status}")
         hint = "" if draft.status in ("confirmed", "check_needed") else " Please prepare a new draft."

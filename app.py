@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import streamlit as st
 
-from travelmate import booking, config, demo, llm, ui
+from travelmate import auth, booking, config, db, demo, llm, ui
 from travelmate.agent import Agent
 from travelmate.llm import LLMError
 from travelmate.toolkit import TRAVEL_SYSTEM_PROMPT, build_tools
@@ -14,6 +14,8 @@ st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide"
 st.markdown(ui.styles(), unsafe_allow_html=True)
 
 MAX_REQUESTS_PER_SESSION = 10   # protects your free API quota
+MAX_LOGIN_FAILS = 5             # then wait LOGIN_PAUSE seconds before trying again
+LOGIN_PAUSE = 60
 PREFERENCES = ["beaches", "nature", "museums and culture", "food and local cuisine", "nightlife",
                "relaxation", "adventure", "family friendly", "vegetarian food",
                "no early mornings", "budget hotels"]
@@ -30,8 +32,52 @@ if config.liteapi_status() == "refused_live":
 
 for key, default in {"requests_used": 0, "answer": None, "history": None, "data": {},
                      "tool_log": [], "stopped": None, "draft_ids": [], "bookings": [],
-                     "destination": "Panaji, Goa, India", "hero_start": 0, "is_demo": False}.items():
+                     "destination": "Panaji, Goa, India", "hero_start": 0, "is_demo": False,
+                     "user": None, "trip_id": None, "trip_title": None, "login_fails": 0,
+                     "login_paused_until": 0.0}.items():
     st.session_state.setdefault(key, default)
+
+
+def user_id() -> int | None:
+    return (st.session_state.user or {}).get("id")
+
+
+TRIP_KEYS = ("answer", "data", "tool_log", "stopped")
+
+
+def save_current_trip() -> None:
+    """Keep the trip in the logged-in account (a new trip is added, a follow-up updates it)."""
+    if not user_id() or st.session_state.is_demo or st.session_state.answer is None:
+        return
+    trip = {k: st.session_state[k] for k in TRIP_KEYS}
+    try:
+        if st.session_state.trip_id:
+            db.update_trip(user_id(), st.session_state.trip_id, trip)
+        else:
+            st.session_state.trip_id = db.save_trip(user_id(), st.session_state.trip_title or "My trip", trip)
+    except Exception:                 # noqa: BLE001 - a database problem must not lose the plan on screen
+        st.warning("The trip is shown, but it could not be saved to your account.")
+
+
+def open_trip(trip_id: int) -> None:
+    trip = db.load_trip(user_id(), trip_id)
+    if trip is None:
+        return
+    st.session_state.update({k: trip[k] for k in TRIP_KEYS}, tool_log=[tuple(x) for x in trip["tool_log"]],
+                            history=None, draft_ids=[], is_demo=False, trip_id=trip_id)
+    demo.register_sample_options(trip["data"])   # sample options can be drafted again
+
+
+def remove_trip(trip_id: int) -> None:
+    db.delete_trip(user_id(), trip_id)
+    if st.session_state.trip_id == trip_id:
+        st.session_state.trip_id = None
+
+
+def log_out() -> None:
+    for key in ("answer", "history", "trip_id", "trip_title"):
+        st.session_state[key] = None
+    st.session_state.update(user=None, data={}, tool_log=[], stopped=None, draft_ids=[], is_demo=False)
 
 
 def data_for(name: str) -> list:
@@ -83,8 +129,11 @@ def run_and_store(message: str) -> None:
         if good:   # only replace old data when this run produced new data for the tool
             st.session_state.data[name] = good
     for r in st.session_state.data.get("prepare_booking", []):   # drafts the assistant prepared
+        booking.assign_owner(r["draft_id"], user_id())
         if r["draft_id"] not in st.session_state.draft_ids:
             st.session_state.draft_ids.append(r["draft_id"])
+    if result.stopped_reason == "finished":
+        save_current_trip()
 
 
 def prepare_picker(kind: str, results: list, label) -> None:
@@ -96,7 +145,7 @@ def prepare_picker(kind: str, results: list, label) -> None:
     choice = st.selectbox(f"Choose a {kind} to prepare for booking", list(labels), key=f"pick_{kind}")
     if st.button("Prepare booking (draft only)", key=f"prep_{kind}"):
         try:
-            draft = booking.create_draft(labels[choice])
+            draft = booking.create_draft(labels[choice], user_id=user_id())
             if draft.id not in st.session_state.draft_ids:
                 st.session_state.draft_ids.append(draft.id)
             st.success(f"Draft {draft.id} created. Nothing is booked yet. "
@@ -107,6 +156,60 @@ def prepare_picker(kind: str, results: list, label) -> None:
 
 # ------------------------------------------------------------------ sidebar form
 with st.sidebar:
+    if st.session_state.user:
+        a1, a2 = st.columns([3, 2])
+        a1.markdown(f"👤 **{st.session_state.user['username']}**")
+        a2.button("Log out", on_click=log_out, use_container_width=True)
+        with st.expander("🗂️ My trips"):
+            try:
+                my_trips = db.list_trips(user_id())
+            except Exception:         # noqa: BLE001
+                my_trips = []
+                st.caption("Could not load your trips right now.")
+            if not my_trips:
+                st.caption("Trips you generate are saved here automatically.")
+            for t in my_trips:
+                st.markdown(f"**{t['title']}**  \n<small>{time.strftime('%d %b %Y, %H:%M', time.localtime(t['created_at']))}"
+                            f"</small>", unsafe_allow_html=True)
+                o1, o2 = st.columns(2)
+                o1.button("Open", key=f"open_{t['id']}", on_click=open_trip, args=(t["id"],),
+                          use_container_width=True)
+                o2.button("Delete", key=f"del_{t['id']}", on_click=remove_trip, args=(t["id"],),
+                          use_container_width=True)
+    else:
+        with st.expander("👤 Log in or sign up", expanded=False):
+            login_tab, signup_tab = st.tabs(["Log in", "Sign up"])
+            with login_tab, st.form("login", clear_on_submit=False):
+                lu = st.text_input("Username", key="login_user")
+                lp = st.text_input("Password", type="password", key="login_pass")
+                if st.form_submit_button("Log in", use_container_width=True):
+                    wait = st.session_state.login_paused_until - time.time()
+                    if wait > 0:
+                        st.error(f"Too many attempts. Try again in {wait:.0f} seconds.")
+                    else:
+                        try:
+                            st.session_state.user = auth.log_in(lu, lp)
+                            st.session_state.login_fails = 0
+                            st.rerun()
+                        except auth.AuthError as exc:
+                            st.session_state.login_fails += 1
+                            if st.session_state.login_fails >= MAX_LOGIN_FAILS:
+                                st.session_state.login_paused_until = time.time() + LOGIN_PAUSE
+                                st.session_state.login_fails = 0
+                            st.error(str(exc))
+            with signup_tab, st.form("signup", clear_on_submit=False):
+                su = st.text_input("Choose a username", key="signup_user",
+                                   help="3 to 30 characters: letters, numbers, dots, dashes, underscores.")
+                sp = st.text_input("Password (8+ characters)", type="password", key="signup_pass")
+                sp2 = st.text_input("Password again", type="password", key="signup_pass2")
+                if st.form_submit_button("Create account", use_container_width=True):
+                    try:
+                        st.session_state.user = auth.sign_up(su, sp, sp2)
+                        st.rerun()
+                    except auth.AuthError as exc:
+                        st.error(str(exc))
+        st.caption("An account saves your trips and bookings. Demo mode works without one.")
+    st.divider()
     st.markdown('<div id="plan"></div>', unsafe_allow_html=True)
     st.header("Plan your trip")
     st.markdown('<div class="tm-side-sub">Fill this in, or pick a destination card on the right.</div>',
@@ -159,6 +262,9 @@ if generate:
             st.session_state.update(saved, history=None, draft_ids=[], is_demo=True)
     elif not config.groq_key_is_set():
         st.sidebar.error("GROQ_API_KEY is missing. Switch on demo mode, or add the key to .env.")
+    elif config.REQUIRE_LOGIN_FOR_LIVE and not st.session_state.user:
+        st.sidebar.error("Please log in or sign up (top of this sidebar) to plan a live trip. "
+                         "Demo mode works without an account.")
     elif problems:
         for p in problems:
             st.sidebar.error(p)
@@ -166,6 +272,8 @@ if generate:
         st.session_state.is_demo = False
         st.session_state.history, st.session_state.data = None, {}   # a new trip starts fresh
         st.session_state.draft_ids = []
+        st.session_state.trip_id = None
+        st.session_state.trip_title = f"{destination.strip().split(',')[0]} · {int(days)} days · {start:%d %b %Y}"
         run_and_store(build_request({"days": int(days), "origin": origin.strip(),
                                      "destination": destination.strip(), "start": start,
                                      "travellers": int(travellers), "budget": budget,
@@ -315,9 +423,14 @@ with tab_book:
     if config.flight_provider() != "mock" or config.hotel_provider() != "mock":
         st.caption("Traveller details are sent only to the booking provider (test mode) to make the test "
                    "booking. They are never sent to the AI model or written to the audit log.")
-    drafts = [d for d in (booking.get_draft(i) for i in st.session_state.draft_ids) if d]
+    if st.session_state.user:
+        drafts = booking.list_user_drafts(user_id())     # every trip's drafts and bookings
+        st.caption(f"Showing all drafts and test bookings for **{st.session_state.user['username']}**.")
+    else:
+        drafts = [d for d in (booking.get_draft(i) for i in st.session_state.draft_ids) if d]
+        st.caption("Log in to keep your drafts and bookings after you close the page.")
     pending = [d for d in drafts if d.status == "pending"]
-    if not drafts and not st.session_state.bookings:
+    if not drafts:
         st.info("No booking drafts yet. Ask the assistant (for example 'book the 10:30 outbound flight') "
                 "or use **Prepare booking** in the Flights and Hotels tabs.")
 
@@ -359,13 +472,15 @@ with tab_book:
             if b1.button("Confirm test booking", key=f"confirm_{d.id}", type="primary", disabled=not approved):
                 try:
                     with st.spinner("Re-checking the price and placing the test booking..."):
-                        record = booking.confirm_booking(d.id, details, user_confirmed=approved)
-                    st.session_state.bookings.append(record)
+                        booking.confirm_booking(d.id, details, user_confirmed=approved, user_id=user_id())
                     st.rerun()
                 except booking.BookingError as exc:
                     st.error(str(exc))
             if b2.button("Cancel draft", key=f"cancel_{d.id}"):
-                booking.cancel_draft(d.id)
+                try:
+                    booking.cancel_draft(d.id, user_id=user_id())
+                except booking.BookingError as exc:
+                    st.error(str(exc))
                 st.rerun()
 
     for d in drafts:
@@ -375,7 +490,7 @@ with tab_book:
             st.warning(f"{d.title}: we could not tell whether this test booking went through. "
                        f"Check the bookings in your {d.provider.title()} dashboard before trying again.")
 
-    for rec in st.session_state.bookings:
-        st.success(f"✅ {rec['title']}  ·  {rec['currency']} {rec['total_price']:,.0f}  ·  "
-                   f"Confirmation {rec['confirmation_code']}")
-        st.caption(rec["notice"])
+    for d in drafts:
+        if d.status == "confirmed":
+            st.success(f"✅ {d.title}  ·  {d.currency} {d.total_price:,.0f}  ·  Confirmation {d.confirmation_code}")
+            st.caption(booking.NOTICES.get(d.provider, booking.MOCK_NOTICE))

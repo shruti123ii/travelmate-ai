@@ -12,3 +12,6 @@ booking_audit.log
 desktop.ini
 .vscode/
 booking_audit.log
+
+# Local database (your accounts, trips and bookings)
+travelmate.db
