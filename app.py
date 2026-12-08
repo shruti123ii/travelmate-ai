@@ -398,7 +398,15 @@ with tab_plan:
         st.info("No itinerary yet.")
     else:
         plan = plans[-1]
+        points = links.map_points(plan)
+        if points:
+            st.map([p | {"colour": ui.day_colour(p["day"])} for p in points],
+                   latitude="lat", longitude="lon", color="colour", size=60, height=360)
+            st.markdown(" ".join(f"<span style='color:{ui.day_colour(d)};font-weight:700'>● Day {d}</span>"
+                                 for d in sorted({p["day"] for p in points})), unsafe_allow_html=True)
         st.markdown(ui.timeline(plan), unsafe_allow_html=True)
+        st.caption("📍 Map links open Google Maps in a new tab (free, no API key). "
+                   "Each day's route link gives directions through that day's stops in order.")
         for note in plan["notes"]:
             st.caption("ℹ️ " + note)
         st.caption(plan["data_source"])

@@ -32,7 +32,9 @@ class _Pool:
 def _item(time, activity, place=None):
     return {"time": time, "activity": activity,
             "place": place["name"] if place else None,
-            "address": place.get("address") if place else None}
+            "address": place.get("address") if place else None,
+            "lat": place.get("lat") if place else None,
+            "lon": place.get("lon") if place else None}
 
 
 def build_itinerary(start_date, days, attractions, food, indoor=None,

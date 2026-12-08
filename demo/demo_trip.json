@@ -1,330 +1,350 @@
 {
- "answer": "### Your 3-day Paris trip (13 to 15 Dec 2026) for 2 travellers\n\n*This is a saved **demo trip** made from sample data, so no AI calls were needed to show it.*\n\n**Flights (sample data)**\n- Outbound, 13 Dec: Sample Air, departs 10:30, INR 18,708 for both travellers. A 10:30 departure, since you prefer no early mornings.\n- Return, 15 Dec: Sample Air, departs 10:30, INR 12,738.\n\n**Hotel (sample data):** Paris Comfort Inn (sample), 3 stars, 2 nights, INR 10,112 in total.\n\n**Plan:** the Eiffel Tower on arrival, the Louvre, the Tuileries and Notre-Dame on day 2, and Montmartre on the last morning before the airport. See the Itinerary tab for times.\n\n**Budget:** an estimated **INR 58,254** of your INR 300,000 budget (19.4%), leaving INR 241,746. Flight and hotel prices are sample data and the other costs are estimates.\n\nTo book, say for example *\"book the 10:30 outbound flight\"*, or use **Prepare booking** in the Flights and Hotels tabs. You approve every booking yourself in the Bookings tab.",
- "stopped": "finished",
- "data": {
-  "search_flights": [
-   {
-    "data_source": "MOCK SAMPLE DATA - not real prices, schedules or availability",
-    "travellers": 2,
-    "options": [
-     {
-      "id": "MOCK-FL-103C6AF5-1",
-      "airline": "Sample Budget Air",
-      "origin": "Pune, Maharashtra, India",
-      "destination": "Paris, Ile-de-France, France",
-      "date": "2026-12-13",
-      "departure_time": "06:15",
-      "stops": 1,
-      "price_per_person": 7483.0,
-      "total_price": 14966.0,
-      "currency": "INR"
-     },
-     {
-      "id": "MOCK-FL-103C6AF5-2",
-      "airline": "Sample Air",
-      "origin": "Pune, Maharashtra, India",
-      "destination": "Paris, Ile-de-France, France",
-      "date": "2026-12-13",
-      "departure_time": "10:30",
-      "stops": 0,
-      "price_per_person": 9354.0,
-      "total_price": 18708.0,
-      "currency": "INR"
-     },
-     {
-      "id": "MOCK-FL-103C6AF5-3",
-      "airline": "Sample Premium Air",
-      "origin": "Pune, Maharashtra, India",
-      "destination": "Paris, Ile-de-France, France",
-      "date": "2026-12-13",
-      "departure_time": "17:45",
-      "stops": 0,
-      "price_per_person": 13469.0,
-      "total_price": 26938.0,
-      "currency": "INR"
-     }
+  "answer": "### Your 3-day Paris trip (13 to 15 Dec 2026) for 2 travellers\n\n*This is a saved **demo trip** made from sample data, so no AI calls were needed to show it.*\n\n**Flights (sample data)**\n- Outbound, 13 Dec: Sample Air, departs 10:30, INR 18,708 for both travellers. A 10:30 departure, since you prefer no early mornings.\n- Return, 15 Dec: Sample Air, departs 10:30, INR 12,738.\n\n**Hotel (sample data):** Paris Comfort Inn (sample), 3 stars, 2 nights, INR 10,112 in total.\n\n**Plan:** the Eiffel Tower on arrival, the Louvre, the Tuileries and Notre-Dame on day 2, and Montmartre on the last morning before the airport. See the Itinerary tab for times.\n\n**Budget:** an estimated **INR 58,254** of your INR 300,000 budget (19.4%), leaving INR 241,746. Flight and hotel prices are sample data and the other costs are estimates.\n\nTo book, say for example *\"book the 10:30 outbound flight\"*, or use **Prepare booking** in the Flights and Hotels tabs. You approve every booking yourself in the Bookings tab.",
+  "stopped": "finished",
+  "data": {
+    "search_flights": [
+      {
+        "data_source": "MOCK SAMPLE DATA - not real prices, schedules or availability",
+        "travellers": 2,
+        "options": [
+          {
+            "id": "MOCK-FL-103C6AF5-1",
+            "airline": "Sample Budget Air",
+            "origin": "Pune, Maharashtra, India",
+            "destination": "Paris, Ile-de-France, France",
+            "date": "2026-12-13",
+            "departure_time": "06:15",
+            "stops": 1,
+            "price_per_person": 7483.0,
+            "total_price": 14966.0,
+            "currency": "INR"
+          },
+          {
+            "id": "MOCK-FL-103C6AF5-2",
+            "airline": "Sample Air",
+            "origin": "Pune, Maharashtra, India",
+            "destination": "Paris, Ile-de-France, France",
+            "date": "2026-12-13",
+            "departure_time": "10:30",
+            "stops": 0,
+            "price_per_person": 9354.0,
+            "total_price": 18708.0,
+            "currency": "INR"
+          },
+          {
+            "id": "MOCK-FL-103C6AF5-3",
+            "airline": "Sample Premium Air",
+            "origin": "Pune, Maharashtra, India",
+            "destination": "Paris, Ile-de-France, France",
+            "date": "2026-12-13",
+            "departure_time": "17:45",
+            "stops": 0,
+            "price_per_person": 13469.0,
+            "total_price": 26938.0,
+            "currency": "INR"
+          }
+        ],
+        "note": "One-way sample fares. Test bookings only.",
+        "_search_params": {
+          "origin": "Pune, Maharashtra, India",
+          "destination": "Paris, Ile-de-France, France",
+          "date_": "2026-12-13",
+          "travellers": 2,
+          "currency": "INR"
+        }
+      },
+      {
+        "data_source": "MOCK SAMPLE DATA - not real prices, schedules or availability",
+        "travellers": 2,
+        "options": [
+          {
+            "id": "MOCK-FL-3E2568D9-1",
+            "airline": "Sample Budget Air",
+            "origin": "Paris, Ile-de-France, France",
+            "destination": "Pune, Maharashtra, India",
+            "date": "2026-12-15",
+            "departure_time": "06:15",
+            "stops": 1,
+            "price_per_person": 5095.0,
+            "total_price": 10190.0,
+            "currency": "INR"
+          },
+          {
+            "id": "MOCK-FL-3E2568D9-2",
+            "airline": "Sample Air",
+            "origin": "Paris, Ile-de-France, France",
+            "destination": "Pune, Maharashtra, India",
+            "date": "2026-12-15",
+            "departure_time": "10:30",
+            "stops": 0,
+            "price_per_person": 6369.0,
+            "total_price": 12738.0,
+            "currency": "INR"
+          },
+          {
+            "id": "MOCK-FL-3E2568D9-3",
+            "airline": "Sample Premium Air",
+            "origin": "Paris, Ile-de-France, France",
+            "destination": "Pune, Maharashtra, India",
+            "date": "2026-12-15",
+            "departure_time": "17:45",
+            "stops": 0,
+            "price_per_person": 9171.0,
+            "total_price": 18342.0,
+            "currency": "INR"
+          }
+        ],
+        "note": "One-way sample fares. Test bookings only.",
+        "_search_params": {
+          "origin": "Paris, Ile-de-France, France",
+          "destination": "Pune, Maharashtra, India",
+          "date_": "2026-12-15",
+          "travellers": 2,
+          "currency": "INR"
+        }
+      }
     ],
-    "note": "One-way sample fares. Test bookings only.",
-    "_search_params": {
-     "origin": "Pune, Maharashtra, India",
-     "destination": "Paris, Ile-de-France, France",
-     "date_": "2026-12-13",
-     "travellers": 2,
-     "currency": "INR"
-    }
-   },
-   {
-    "data_source": "MOCK SAMPLE DATA - not real prices, schedules or availability",
-    "travellers": 2,
-    "options": [
-     {
-      "id": "MOCK-FL-3E2568D9-1",
-      "airline": "Sample Budget Air",
-      "origin": "Paris, Ile-de-France, France",
-      "destination": "Pune, Maharashtra, India",
-      "date": "2026-12-15",
-      "departure_time": "06:15",
-      "stops": 1,
-      "price_per_person": 5095.0,
-      "total_price": 10190.0,
-      "currency": "INR"
-     },
-     {
-      "id": "MOCK-FL-3E2568D9-2",
-      "airline": "Sample Air",
-      "origin": "Paris, Ile-de-France, France",
-      "destination": "Pune, Maharashtra, India",
-      "date": "2026-12-15",
-      "departure_time": "10:30",
-      "stops": 0,
-      "price_per_person": 6369.0,
-      "total_price": 12738.0,
-      "currency": "INR"
-     },
-     {
-      "id": "MOCK-FL-3E2568D9-3",
-      "airline": "Sample Premium Air",
-      "origin": "Paris, Ile-de-France, France",
-      "destination": "Pune, Maharashtra, India",
-      "date": "2026-12-15",
-      "departure_time": "17:45",
-      "stops": 0,
-      "price_per_person": 9171.0,
-      "total_price": 18342.0,
-      "currency": "INR"
-     }
+    "search_hotels": [
+      {
+        "data_source": "MOCK SAMPLE DATA - not real prices, schedules or availability",
+        "city": "Paris, Ile-de-France, France",
+        "check_in": "2026-12-13",
+        "options": [
+          {
+            "id": "MOCK-HT-9568788C-1",
+            "name": "Paris Budget Stay (sample)",
+            "stars": 2,
+            "price_per_night_per_room": 2734,
+            "rooms": 1,
+            "nights": 2,
+            "total_price": 5468,
+            "currency": "INR"
+          },
+          {
+            "id": "MOCK-HT-9568788C-2",
+            "name": "Paris Comfort Inn (sample)",
+            "stars": 3,
+            "price_per_night_per_room": 5056,
+            "rooms": 1,
+            "nights": 2,
+            "total_price": 10112,
+            "currency": "INR"
+          },
+          {
+            "id": "MOCK-HT-9568788C-3",
+            "name": "Paris Grand Resort (sample)",
+            "stars": 5,
+            "price_per_night_per_room": 9306,
+            "rooms": 1,
+            "nights": 2,
+            "total_price": 18612,
+            "currency": "INR"
+          }
+        ],
+        "note": "Sample hotels. Test bookings only.",
+        "_search_params": {
+          "city": "Paris, Ile-de-France, France",
+          "check_in": "2026-12-13",
+          "nights": 2,
+          "guests": 2,
+          "max_price_per_night": null,
+          "currency": "INR"
+        }
+      }
     ],
-    "note": "One-way sample fares. Test bookings only.",
-    "_search_params": {
-     "origin": "Paris, Ile-de-France, France",
-     "destination": "Pune, Maharashtra, India",
-     "date_": "2026-12-15",
-     "travellers": 2,
-     "currency": "INR"
-    }
-   }
-  ],
-  "search_hotels": [
-   {
-    "data_source": "MOCK SAMPLE DATA - not real prices, schedules or availability",
-    "city": "Paris, Ile-de-France, France",
-    "check_in": "2026-12-13",
-    "options": [
-     {
-      "id": "MOCK-HT-9568788C-1",
-      "name": "Paris Budget Stay (sample)",
-      "stars": 2,
-      "price_per_night_per_room": 2734,
-      "rooms": 1,
-      "nights": 2,
-      "total_price": 5468,
-      "currency": "INR"
-     },
-     {
-      "id": "MOCK-HT-9568788C-2",
-      "name": "Paris Comfort Inn (sample)",
-      "stars": 3,
-      "price_per_night_per_room": 5056,
-      "rooms": 1,
-      "nights": 2,
-      "total_price": 10112,
-      "currency": "INR"
-     },
-     {
-      "id": "MOCK-HT-9568788C-3",
-      "name": "Paris Grand Resort (sample)",
-      "stars": 5,
-      "price_per_night_per_room": 9306,
-      "rooms": 1,
-      "nights": 2,
-      "total_price": 18612,
-      "currency": "INR"
-     }
+    "create_itinerary": [
+      {
+        "data_source": "Demo trip: real Paris landmarks, saved example plan. The day structure and times are suggestions.",
+        "city": "Paris, Ile-de-France, France",
+        "notes": [
+          "Opening hours were not checked, so confirm before visiting."
+        ],
+        "days": [
+          {
+            "day": 1,
+            "date": "2026-12-13",
+            "weather_note": null,
+            "items": [
+              {
+                "time": "14:00",
+                "activity": "Arrive and check in",
+                "place": null,
+                "address": null,
+                "lat": null,
+                "lon": null
+              },
+              {
+                "time": "16:00",
+                "activity": "Visit",
+                "place": "Eiffel Tower",
+                "address": "Champ de Mars, 5 Avenue Anatole France, 75007 Paris",
+                "lat": 48.8584,
+                "lon": 2.2945
+              },
+              {
+                "time": "19:30",
+                "activity": "Dinner",
+                "place": "Rue Cler market street",
+                "address": "Rue Cler, 75007 Paris",
+                "lat": 48.8557,
+                "lon": 2.3064
+              }
+            ]
+          },
+          {
+            "day": 2,
+            "date": "2026-12-14",
+            "weather_note": null,
+            "items": [
+              {
+                "time": "10:30",
+                "activity": "Visit",
+                "place": "Louvre Museum",
+                "address": "Rue de Rivoli, 75001 Paris",
+                "lat": 48.8606,
+                "lon": 2.3376
+              },
+              {
+                "time": "13:00",
+                "activity": "Lunch",
+                "place": "Jardin des Tuileries",
+                "address": "Place de la Concorde, 75001 Paris",
+                "lat": 48.8635,
+                "lon": 2.3275
+              },
+              {
+                "time": "15:30",
+                "activity": "Visit",
+                "place": "Notre-Dame de Paris",
+                "address": "6 Parvis Notre-Dame, 75004 Paris",
+                "lat": 48.853,
+                "lon": 2.3499
+              },
+              {
+                "time": "19:30",
+                "activity": "Dinner",
+                "place": "Le Marais",
+                "address": "75004 Paris",
+                "lat": 48.859,
+                "lon": 2.362
+              }
+            ]
+          },
+          {
+            "day": 3,
+            "date": "2026-12-15",
+            "weather_note": null,
+            "items": [
+              {
+                "time": "10:30",
+                "activity": "Visit",
+                "place": "Montmartre and Sacre-Coeur",
+                "address": "35 Rue du Chevalier de la Barre, 75018 Paris",
+                "lat": 48.8867,
+                "lon": 2.3431
+              },
+              {
+                "time": "13:00",
+                "activity": "Lunch",
+                "place": "Place du Tertre",
+                "address": "75018 Paris",
+                "lat": 48.8865,
+                "lon": 2.3408
+              },
+              {
+                "time": "13:30",
+                "activity": "Check out and head to the airport",
+                "place": null,
+                "address": null,
+                "lat": null,
+                "lon": null
+              }
+            ]
+          }
+        ]
+      }
     ],
-    "note": "Sample hotels. Test bookings only.",
-    "_search_params": {
-     "city": "Paris, Ile-de-France, France",
-     "check_in": "2026-12-13",
-     "nights": 2,
-     "guests": 2,
-     "max_price_per_night": null,
-     "currency": "INR"
-    }
-   }
-  ],
-  "create_itinerary": [
-   {
-    "data_source": "Demo trip: real Paris landmarks, saved example plan. The day structure and times are suggestions.",
-    "city": "Paris, Ile-de-France, France",
-    "notes": [
-     "Opening hours were not checked, so confirm before visiting."
+    "calculate_budget": [
+      {
+        "currency": "INR",
+        "budget": 300000.0,
+        "items": [
+          {
+            "label": "Outbound flights",
+            "amount": 18708.0,
+            "kind": "search price (not a real quote)"
+          },
+          {
+            "label": "Return flights",
+            "amount": 12738.0,
+            "kind": "search price (not a real quote)"
+          },
+          {
+            "label": "Hotel",
+            "amount": 10112.0,
+            "kind": "search price (not a real quote)"
+          },
+          {
+            "label": "Food (standard style)",
+            "amount": 5400.0,
+            "kind": "estimate"
+          },
+          {
+            "label": "Local transport (standard style)",
+            "amount": 2400.0,
+            "kind": "estimate"
+          },
+          {
+            "label": "Activities and entry fees (standard style)",
+            "amount": 3600.0,
+            "kind": "estimate"
+          },
+          {
+            "label": "Contingency (10%)",
+            "amount": 5296.0,
+            "kind": "estimate"
+          }
+        ],
+        "total_estimated": 58254.0,
+        "remaining": 241746.0,
+        "within_budget": true,
+        "percent_of_budget_used": 19.4,
+        "cost_per_person": 29127.0,
+        "notes": [
+          "Flights and hotel use the prices from the search results (sample, test-mode or sandbox data, not real quotes). Food, transport, activities and the contingency are rough ESTIMATES, not quotes.",
+          "Within budget, with about 241,746 INR to spare."
+        ]
+      }
     ],
-    "days": [
-     {
-      "day": 1,
-      "date": "2026-12-13",
-      "weather_note": null,
-      "items": [
-       {
-        "time": "14:00",
-        "activity": "Arrive and check in",
-        "place": null,
-        "address": null
-       },
-       {
-        "time": "16:00",
-        "activity": "Visit",
-        "place": "Eiffel Tower",
-        "address": "Champ de Mars, 5 Avenue Anatole France, 75007 Paris"
-       },
-       {
-        "time": "19:30",
-        "activity": "Dinner",
-        "place": "Rue Cler market street",
-        "address": "Rue Cler, 75007 Paris"
-       }
-      ]
-     },
-     {
-      "day": 2,
-      "date": "2026-12-14",
-      "weather_note": null,
-      "items": [
-       {
-        "time": "10:30",
-        "activity": "Visit",
-        "place": "Louvre Museum",
-        "address": "Rue de Rivoli, 75001 Paris"
-       },
-       {
-        "time": "13:00",
-        "activity": "Lunch",
-        "place": "Jardin des Tuileries",
-        "address": "Place de la Concorde, 75001 Paris"
-       },
-       {
-        "time": "15:30",
-        "activity": "Visit",
-        "place": "Notre-Dame de Paris",
-        "address": "6 Parvis Notre-Dame, 75004 Paris"
-       },
-       {
-        "time": "19:30",
-        "activity": "Dinner",
-        "place": "Le Marais",
-        "address": "75004 Paris"
-       }
-      ]
-     },
-     {
-      "day": 3,
-      "date": "2026-12-15",
-      "weather_note": null,
-      "items": [
-       {
-        "time": "10:30",
-        "activity": "Visit",
-        "place": "Montmartre and Sacre-Coeur",
-        "address": "35 Rue du Chevalier de la Barre, 75018 Paris"
-       },
-       {
-        "time": "13:00",
-        "activity": "Lunch",
-        "place": "Place du Tertre",
-        "address": "75018 Paris"
-       },
-       {
-        "time": "13:30",
-        "activity": "Check out and head to the airport",
-        "place": null,
-        "address": null
-       }
-      ]
-     }
+    "get_weather": [
+      {
+        "data_source": "Demo trip",
+        "city": "Paris, Ile-de-France, France",
+        "days": [],
+        "note": "Demo trip: no live forecast. In a live run this shows the real Open-Meteo forecast."
+      }
     ]
-   }
-  ],
-  "calculate_budget": [
-   {
-    "currency": "INR",
-    "budget": 300000.0,
-    "items": [
-     {
-      "label": "Outbound flights",
-      "amount": 18708.0,
-      "kind": "search price (not a real quote)"
-     },
-     {
-      "label": "Return flights",
-      "amount": 12738.0,
-      "kind": "search price (not a real quote)"
-     },
-     {
-      "label": "Hotel",
-      "amount": 10112.0,
-      "kind": "search price (not a real quote)"
-     },
-     {
-      "label": "Food (standard style)",
-      "amount": 5400.0,
-      "kind": "estimate"
-     },
-     {
-      "label": "Local transport (standard style)",
-      "amount": 2400.0,
-      "kind": "estimate"
-     },
-     {
-      "label": "Activities and entry fees (standard style)",
-      "amount": 3600.0,
-      "kind": "estimate"
-     },
-     {
-      "label": "Contingency (10%)",
-      "amount": 5296.0,
-      "kind": "estimate"
-     }
+  },
+  "tool_log": [
+    [
+      "search_flights",
+      true
     ],
-    "total_estimated": 58254.0,
-    "remaining": 241746.0,
-    "within_budget": true,
-    "percent_of_budget_used": 19.4,
-    "cost_per_person": 29127.0,
-    "notes": [
-     "Flights and hotel use the prices from the search results (sample, test-mode or sandbox data, not real quotes). Food, transport, activities and the contingency are rough ESTIMATES, not quotes.",
-     "Within budget, with about 241,746 INR to spare."
+    [
+      "search_flights",
+      true
+    ],
+    [
+      "search_hotels",
+      true
+    ],
+    [
+      "create_itinerary",
+      true
+    ],
+    [
+      "calculate_budget",
+      true
     ]
-   }
-  ],
-  "get_weather": [
-   {
-    "data_source": "Demo trip",
-    "city": "Paris, Ile-de-France, France",
-    "days": [],
-    "note": "Demo trip: no live forecast. In a live run this shows the real Open-Meteo forecast."
-   }
   ]
- },
- "tool_log": [
-  [
-   "search_flights",
-   true
-  ],
-  [
-   "search_flights",
-   true
-  ],
-  [
-   "search_hotels",
-   true
-  ],
-  [
-   "create_itinerary",
-   true
-  ],
-  [
-   "calculate_budget",
-   true
-  ]
- ]
 }

@@ -59,3 +59,52 @@ def booking_hotel(option: dict, city: str, check_in: str, guests: int | None = N
     return "https://www.booking.com/searchresults.html?" + urlencode(
         {"ss": query, "checkin": check_in, "checkout": check_out,
          "group_adults": max(1, int(guests or rooms * 2)), "no_rooms": rooms, "group_children": 0})
+
+
+# ------------------------------------------------------------------ Google Maps (no API key needed)
+MAPS_SEARCH = "https://www.google.com/maps/search/?"
+MAPS_DIRECTIONS = "https://www.google.com/maps/dir/?"
+MAX_WAYPOINTS = 3      # Google's advice for links opened on phones
+
+
+def _place_query(item: dict, city: str = "") -> str | None:
+    """'Name, address' finds the exact place; the city is added when there's no address."""
+    name = str(item.get("place") or "").strip()
+    if not name:
+        return None
+    where = str(item.get("address") or "").strip() or _city(city)
+    return f"{name}, {where}" if where and where.lower() not in name.lower() else name
+
+
+def google_maps_place(item: dict, city: str = "") -> str | None:
+    """Opens one itinerary stop in Google Maps. None for stops with no place (e.g. 'Free time')."""
+    query = _place_query(item, city)
+    return MAPS_SEARCH + urlencode({"api": 1, "query": query}) if query else None
+
+
+def google_maps_day_route(items: list, city: str = "") -> str | None:
+    """Directions through a day's stops, in order. Needs at least two places."""
+    stops = [q for q in (_place_query(i, city) for i in items or []) if q]
+    stops = list(dict.fromkeys(stops))                 # the same place twice adds nothing
+    if len(stops) < 2:
+        return None
+    middle = stops[1:-1][:MAX_WAYPOINTS]
+    params = {"api": 1, "origin": stops[0], "destination": stops[-1]}
+    if middle:
+        params["waypoints"] = "|".join(middle)
+    return MAPS_DIRECTIONS + urlencode(params)
+
+
+def map_points(plan: dict) -> list[dict]:
+    """Stops that have coordinates, for the map in the Itinerary tab."""
+    points = []
+    for day in plan.get("days", []):
+        for item in day.get("items", []):
+            try:
+                lat, lon = float(item["lat"]), float(item["lon"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if -90 <= lat <= 90 and -180 <= lon <= 180:
+                points.append({"day": int(day.get("day", 0)), "time": item.get("time"),
+                               "place": item.get("place"), "lat": lat, "lon": lon})
+    return points

@@ -12,6 +12,11 @@ from travelmate import config, links
 ASSETS = config.PROJECT_ROOT / "assets"
 # Colour palette (meadow green, mustard cream, olive, outer space, crimson)
 MEADOW, CREAM, OLIVE, SPACE, CRIMSON = "#0D3B16", "#EAD39D", "#737F35", "#233E46", "#52110F"
+DAY_COLOURS = ["#52110F", "#0D3B16", "#C77D1A", "#233E46", "#737F35", "#8E3B8C", "#1F6FB2"]  # map pins, one per day
+
+
+def day_colour(day: int) -> str:
+    return DAY_COLOURS[(max(int(day), 1) - 1) % len(DAY_COLOURS)]
 ACCENT = CREAM
 
 # Popular trips shown in the hero. Add a photo named <slug>.jpg to assets/destinations/ to show it;
@@ -187,6 +192,9 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
    border-radius: 50%; background: var(--accent); border: 2px solid var(--meadow); }
 .tm-stop .tm-time { color: var(--hi); font-weight: 600; font-size: .82rem; margin-right: 10px; }
 .tm-stop .tm-place { color: var(--ink); font-weight: 600; }
+.tm-maplink { margin-left: 8px; font-size: .72rem; font-weight: 600; color: var(--meadow) !important;
+  text-decoration: none; white-space: nowrap; }
+.tm-maplink:hover { text-decoration: underline; }
 .tm-stop .tm-addr { display: block; color: var(--muted); font-size: .74rem; margin-top: 2px; }
 .tm-weather { color: var(--hi); font-size: .78rem; margin: 0 0 8px; }
 
@@ -375,18 +383,29 @@ def overview(flight_results: list, hotel_results: list, budget: dict | None) -> 
 
 
 # ------------------------------------------------------------------ itinerary
+def _maps_link(url: str | None, text: str, css: str = "tm-maplink") -> str:
+    if not url:
+        return ""
+    return (f"<a class='{css}' href='{escape(url, quote=True)}' target='_blank' "
+            f"rel='noopener noreferrer'>{escape(text)}</a>")
+
+
 def timeline(plan: dict) -> str:
+    city = str(plan.get("city") or "")
     days = []
     for day in plan.get("days", []):
         stops = []
         for item in day.get("items", []):
             place = f"<span class='tm-place'>{escape(str(item['place']))}</span> · " if item.get("place") else ""
             address = f"<span class='tm-addr'>{escape(str(item['address']))}</span>" if item.get("address") else ""
+            pin = _maps_link(links.google_maps_place(item, city), "📍 Map ↗")
             stops.append(f"<div class='tm-stop'><span class='tm-time'>{escape(str(item.get('time', '')))}</span>"
-                         f"{place}{escape(str(item.get('activity', '')))}{address}</div>")
+                         f"{place}{escape(str(item.get('activity', '')))}{pin}{address}</div>")
         weather = (f"<div class='tm-weather'>☔ {escape(str(day['weather_note']))}</div>"
                    if day.get("weather_note") else "")
+        route = _maps_link(links.google_maps_day_route(day.get("items", []), city),
+                           "🗺️ Day route in Google Maps ↗", "tm-book")
         days.append(f"<div class='tm-day'><div class='tm-daylabel'><b>DAY {int(day.get('day', 0)):02d}</b>"
                     f"<span>{escape(str(day.get('date', '')))}</span></div>"
-                    f"<div class='tm-stops'>{weather}{''.join(stops)}</div></div>")
+                    f"<div class='tm-stops'>{weather}{''.join(stops)}{route}</div></div>")
     return _compact("".join(days))

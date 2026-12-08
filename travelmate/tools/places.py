@@ -40,6 +40,8 @@ def search_places(city: str, category: str = "attractions", limit: int = 8) -> d
             "name": props["name"],
             "address": props.get("formatted"),
             "distance_from_city_centre_m": props.get("distance"),
+            "lat": props.get("lat"),      # for the map in the app (never sent to the AI)
+            "lon": props.get("lon"),
         })
         if len(places) >= limit:
             break
