@@ -25,7 +25,7 @@ trips = Table(
     "trips", metadata,
     Column("id", Integer, primary_key=True, autoincrement=True),
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
-    Column("title", String(200), nullable=False),
+    Column("title", Text, nullable=False),
     Column("payload", Text, nullable=False),        # JSON: the answer and the tool results
     Column("created_at", Float, nullable=False),
 )
@@ -35,20 +35,20 @@ drafts = Table(
     Column("id", String(20), primary_key=True),     # e.g. DR-1A2B3C4D
     Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True),
     Column("kind", String(10), nullable=False),
-    Column("offer_id", String(120), nullable=False),
-    Column("title", String(300), nullable=False),
+    Column("offer_id", Text, nullable=False),       # provider ids can be very long (LiteAPI)
+    Column("title", Text, nullable=False),
     Column("total_price", Float, nullable=False),
-    Column("currency", String(3), nullable=False),
+    Column("currency", String(10), nullable=False),
     Column("details", Text, nullable=False),        # JSON
     Column("search_params", Text, nullable=False),  # JSON
     Column("created_at", Float, nullable=False),
     Column("expires_at", Float, nullable=False),
     Column("provider", String(20), nullable=False),
     Column("provider_total", Float, nullable=False),
-    Column("provider_currency", String(3), nullable=False),
+    Column("provider_currency", String(10), nullable=False),
     Column("status", String(20), nullable=False),
-    Column("confirmation_code", String(80), nullable=True),
-    Column("checkout_id", String(120), nullable=True),
+    Column("confirmation_code", Text, nullable=True),
+    Column("checkout_id", Text, nullable=True),
 )
 
 _engine = None
