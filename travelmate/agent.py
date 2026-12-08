@@ -4,10 +4,10 @@ from dataclasses import dataclass, field
 from typing import Callable, Optional
 
 from travelmate import config
-from travelmate.llm import chat
+from travelmate.llm import RequestTooLargeError, chat
 
 MAX_RESULT_CHARS = 12000  # trim huge tool results so they don't flood the model
-CHARS_PER_TOKEN = 3.5     # rough, slightly cautious estimate for English and JSON
+CHARS_PER_TOKEN = 3.0     # rough and cautious: ids, numbers and JSON use more tokens than English
 KEEP_RECENT_TOOL_RESULTS = 3
 TRIMMED_LENGTH = 500
 
@@ -96,7 +96,13 @@ class Agent:
 
         for step in range(1, self.max_steps + 1):
             _fit_token_budget(messages, schemas)
-            reply = chat(messages, tools=schemas, max_tokens=config.MAX_REPLY_TOKENS)
+            try:
+                reply = chat(messages, tools=schemas, max_tokens=config.MAX_REPLY_TOKENS)
+            except RequestTooLargeError:
+                # Still too big for the plan: shorten every older result hard, ask for a shorter
+                # reply, and try once more. A second refusal reaches the user as a clear message.
+                _fit_token_budget(messages, schemas, keep_recent=1, trimmed_length=300, force=True)
+                reply = chat(messages, tools=schemas, max_tokens=min(1500, config.MAX_REPLY_TOKENS))
 
             # No tool requested -> this is the final answer
             if not reply.tool_calls:
@@ -147,14 +153,15 @@ def estimate_tokens(messages: list, schemas: list) -> int:
     return int(chars / CHARS_PER_TOKEN)
 
 
-def _fit_token_budget(messages: list, schemas: list) -> None:
+def _fit_token_budget(messages: list, schemas: list, keep_recent: int = KEEP_RECENT_TOOL_RESULTS,
+                      trimmed_length: int = TRIMMED_LENGTH, force: bool = False) -> None:
     """Last resort: if a request would be too large for the model's limit, shorten OLDER tool
     results (the newest ones stay complete). The app still has every full result to display."""
     limit = config.MAX_REQUEST_TOKENS - config.MAX_REPLY_TOKENS
     tool_messages = [m for m in messages if m.get("role") == "tool"]
-    for message in tool_messages[:-KEEP_RECENT_TOOL_RESULTS]:
-        if estimate_tokens(messages, schemas) <= limit:
+    for message in tool_messages[:-keep_recent] if keep_recent else tool_messages:
+        if not force and estimate_tokens(messages, schemas) <= limit:
             return
-        if len(message["content"]) > TRIMMED_LENGTH:
-            message["content"] = (message["content"][:TRIMMED_LENGTH]
+        if len(message["content"]) > trimmed_length + 80:
+            message["content"] = (message["content"][:trimmed_length]
                                   + " ...[shortened to save space; the user can see the full result in the app]")

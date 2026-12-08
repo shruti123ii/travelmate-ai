@@ -11,6 +11,10 @@ class LLMError(Exception):
     """A friendly, readable error for problems talking to the AI model."""
 
 
+class RequestTooLargeError(LLMError):
+    """One request was bigger than the plan's per-minute token limit (HTTP 413)."""
+
+
 MAX_RATE_LIMIT_WAIT = 75     # seconds we are willing to wait in total for Groq's per-minute limit
 DEFAULT_WAIT = 20            # used when Groq does not say how long to wait
 on_wait = None               # optional callback(seconds) so the app can show "waiting..."
@@ -92,7 +96,7 @@ def _raise_friendly(exc) -> None:
         raise LLMError("Could not reach Groq. Check your internet connection.")
     except groq.APIStatusError as exc:
         if exc.status_code == 413:
-            raise LLMError("This trip needed a request too large for your Groq plan's per-minute token "
+            raise RequestTooLargeError("This trip needed a request too large for your Groq plan's per-minute token "
                            "limit. Try fewer days, or wait a minute and try again. You can also lower "
                            "MAX_REQUEST_TOKENS or MAX_REPLY_TOKENS in .env.")
         raise LLMError(f"Groq returned an error (status {exc.status_code}): {exc.message}")

@@ -5,6 +5,7 @@ from travelmate.agent import DEFAULT_SYSTEM_PROMPT, ToolSpec
 from travelmate.budget import calculate_budget
 from travelmate.itinerary import create_itinerary
 from travelmate.tools import flights, hotels, places, weather
+from travelmate import offers
 from travelmate.booking import prepare_booking
 
 TRAVEL_SYSTEM_PROMPT = DEFAULT_SYSTEM_PROMPT + """
@@ -58,7 +59,7 @@ def _flights_for_model(r: dict) -> dict:
     first = (r.get("options") or [{}])[0]
     return {"source": _source(r), "route": f"{first.get('origin')} to {first.get('destination')}",
             "date": first.get("date"), "travellers": r.get("travellers"), "note": r.get("note"),
-            "options": [{"id": o["id"], "airline": o["airline"], "departs": o["departure_time"],
+            "options": [{"id": offers.short_id(o["id"]), "airline": o["airline"], "departs": o["departure_time"],
                          "arrives": o.get("arrival_time"), "stops": o["stops"],
                          "total_price": o["total_price"], "currency": o["currency"]}
                         for o in r.get("options", [])]}
@@ -66,7 +67,7 @@ def _flights_for_model(r: dict) -> dict:
 
 def _hotels_for_model(r: dict) -> dict:
     return {"source": _source(r), "city": r.get("city"), "check_in": r.get("check_in"), "note": r.get("note"),
-            "options": [{"id": o["id"], "name": o["name"], "stars": o.get("stars"),
+            "options": [{"id": offers.short_id(o["id"]), "name": o["name"], "stars": o.get("stars"),
                          "per_night_per_room": o["price_per_night_per_room"], "rooms": o["rooms"],
                          "nights": o["nights"], "total_price": o["total_price"], "currency": o["currency"]}
                         for o in r.get("options", [])]}

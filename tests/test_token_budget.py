@@ -95,3 +95,74 @@ def test_a_typical_full_trip_fits_the_free_tier():
                          "content": json.dumps(view[name](result), separators=(",", ":"))})
     total = estimate_tokens(messages, [t.schema() for t in tools]) + config.MAX_REPLY_TOKENS
     assert total < 8000, total
+
+
+# ------------------------------------------------------------------ short labels and the 413 retry
+from travelmate import booking, llm, offers  # noqa: E402
+
+LONG_ID = "GE5ESNBSGI2TAMRQGI3DMLBSGAZDMLJRGIWTCN" * 12          # LiteAPI offer ids are this long
+
+
+def test_the_model_sees_short_labels_and_bookings_still_use_the_real_id(tmp_path, monkeypatch):
+    monkeypatch.setattr(booking, "AUDIT_LOG", tmp_path / "audit.log")
+    offers.clear()
+    hotel = {"id": LONG_ID, "name": "Sea View Inn", "stars": 3, "price_per_night_per_room": 5000, "rooms": 1,
+             "nights": 2, "total_price": 10000, "currency": "INR", "provider": "liteapi",
+             "provider_total": 10000, "provider_currency": "INR"}
+    offers.register("hotel", [hotel], {"city": "Goa"})
+    shown = _tool("search_hotels").for_model({"data_source": "LITEAPI SANDBOX - x", "options": [hotel]})
+    assert shown["options"][0]["id"] == "H1" and LONG_ID not in json.dumps(shown)
+    draft_id = booking.prepare_booking("h1")["draft_id"]          # what the AI sends (any case)
+    assert booking.get_draft(draft_id).offer_id == LONG_ID       # the provider still gets the real id
+    assert booking.create_draft(LONG_ID).id == draft_id          # same option = same draft, either way
+
+
+def test_a_too_large_request_is_shrunk_and_retried_once(monkeypatch):
+    calls = []
+
+    def fake_chat(messages, tools=None, max_tokens=None, **kw):
+        calls.append((max_tokens, [m["content"] for m in messages if m.get("role") == "tool"]))
+        if len(calls) == 2:
+            raise llm.RequestTooLargeError("too large")
+        if len(calls) == 1:
+            ids = [SimpleNamespace(id=f"c{i}", function=SimpleNamespace(name="calculate_budget", arguments="{}"))
+                   for i in range(2)]
+            return SimpleNamespace(content="", tool_calls=ids)
+        return SimpleNamespace(content="done", tool_calls=None)
+    monkeypatch.setattr(agent_module, "chat", fake_chat)
+    tools = build_tools()
+    next(t for t in tools if t.name == "calculate_budget").func = lambda **kw: {"rows": ["x" * 80] * 40}
+    result = Agent(tools, verbose=False).run("plan")
+    assert result.answer == "done" and calls[-1][0] == 1500                # retried with a shorter reply
+    assert all("shortened" in c for c in calls[-1][1][:-1])                # older results cut hard
+    assert "shortened" not in calls[-1][1][-1]                             # the newest kept whole
+
+
+def test_a_second_refusal_reaches_the_user(monkeypatch):
+    def always_too_big(messages, **kw):
+        raise llm.RequestTooLargeError("too large")
+    monkeypatch.setattr(agent_module, "chat", always_too_big)
+    import pytest
+    with pytest.raises(llm.RequestTooLargeError):
+        Agent(build_tools(), verbose=False).run("plan")
+
+
+def test_a_live_trip_with_long_provider_ids_still_fits():
+    offers.clear()
+    hotel = {"name": "Hotel Lumiere Paris Centre", "stars": 4, "price_per_night_per_room": 9000, "rooms": 1,
+             "nights": 3, "total_price": 27000, "currency": "INR", "provider": "liteapi"}
+    hotel_options = [dict(hotel, id=LONG_ID + str(i)) for i in range(5)]
+    offers.register("hotel", hotel_options, {})
+    flights_out = dict(FLIGHTS, options=[dict(FLIGHT, id=f"off_0000AbCdEfGhIjKlMnOpQr{i}") for i in range(5)])
+    offers.register("flight", flights_out["options"], {})
+    view = {t.name: (t.for_model or (lambda r: r)) for t in build_tools()}
+    results = [("search_flights", flights_out), ("search_flights", flights_out),
+               ("search_hotels", {"data_source": "LITEAPI SANDBOX - x", "city": "Paris", "options": hotel_options})]
+    messages = [{"role": "system", "content": TRAVEL_SYSTEM_PROMPT}, {"role": "user", "content": "Plan Paris"}]
+    for n, (name, r) in enumerate(results):
+        messages.append({"role": "assistant", "content": "", "tool_calls": [
+            {"id": str(n), "type": "function", "function": {"name": name, "arguments": "{}"}}]})
+        messages.append({"role": "tool", "tool_call_id": str(n),
+                         "content": json.dumps(view[name](r), separators=(",", ":"))})
+    assert LONG_ID not in json.dumps(messages)
+    assert estimate_tokens(messages, [t.schema() for t in build_tools()]) + config.MAX_REPLY_TOKENS < 8000

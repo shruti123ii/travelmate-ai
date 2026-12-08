@@ -165,6 +165,7 @@ def create_draft(offer_id: str, now: float | None = None, user_id: int | None = 
     if entry is None:
         raise BookingError("That option was not found in any search result, so it cannot be booked. "
                            "Search again and choose one of the results.")
+    offer_id = entry["option"]["id"]          # the real provider id, even if a short label was given
     for existing in list(_DRAFTS.values()):      # reuse a still-pending draft for the same option
         if (existing.offer_id == offer_id and existing.user_id == user_id
                 and get_draft(existing.id, now).status == "pending"):
