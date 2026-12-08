@@ -74,3 +74,19 @@ def test_timeline_shows_map_and_route_links():
 def test_day_colours_cycle():
     assert ui.day_colour(1) != ui.day_colour(2)
     assert ui.day_colour(1) == ui.day_colour(1 + len(ui.DAY_COLOURS))
+
+
+# ------------------------------------------------------------------ curved destination row in the hero
+def test_arc_is_centred_and_never_wider_than_the_limit():
+    assert ui.arc_offsets(6) == [-2, -1, 0, 1, 2]
+    assert ui.arc_offsets(7) == [-3, -2, -1, 0, 1, 2, 3]
+    assert ui.arc_offsets(12) == list(range(-3, 4))
+    assert ui.arc_offsets(1) == [0]
+
+
+def test_hero_puts_the_selected_destination_in_the_middle():
+    html = ui.hero(2, "sample", "sample")
+    cards = html.split("class='tm-card ")[1:]
+    middle = cards[len(cards) // 2]
+    assert middle.startswith("tm-active") and ui.DESTINATIONS[2]["name"] in middle
+    assert "rotateY(0deg)" in middle and "rotateY(32deg)" in cards[0]

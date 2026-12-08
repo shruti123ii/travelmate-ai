@@ -213,7 +213,7 @@ with st.sidebar:
     st.divider()
     st.markdown('<div id="plan"></div>', unsafe_allow_html=True)
     st.header("Plan your trip")
-    st.markdown('<div class="tm-side-sub">Fill this in, or pick a destination card on the right.</div>',
+    st.markdown('<div class="tm-side-sub">Fill this in, or pick a destination card from the row of photos.</div>',
                 unsafe_allow_html=True)
     destination = st.text_input("📍 Destination", key="destination",
                                 help="Use 'City, Region, Country' for the best match.")

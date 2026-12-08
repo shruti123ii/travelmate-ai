@@ -35,7 +35,6 @@ DESTINATIONS = [
     {"slug": "tokyo", "name": "Tokyo", "country": "Japan", "query": "Tokyo, Japan",
      "emoji": "🏯", "colors": ("#52110F", "#233E46")},
 ]
-CARDS_VISIBLE = 4
 
 
 def _compact(html: str) -> str:
@@ -96,50 +95,51 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
    border: none; border-radius: 999px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
 [data-testid="stSidebar"] .stButton > button[kind="primary"]:hover { filter: brightness(1.06); }
 
-/* hero */
-.tm-hero { position: relative; border-radius: 26px; overflow: hidden; min-height: 560px; padding: 28px 44px 110px;
+/* hero: centred title over a photo, destinations in a curved row of tilted cards */
+.tm-hero { position: relative; border-radius: 26px; overflow: hidden; min-height: 760px; padding: 24px 0 120px;
    background: HERO_BG; background-size: cover; background-position: center; box-shadow: 0 30px 80px rgba(0,0,0,.45); border: 1px solid var(--line); }
 .tm-hero::before { content: ""; position: absolute; inset: 0;
-   background: linear-gradient(90deg, rgba(8,36,15,.85) 0%, rgba(13,59,22,.5) 48%, rgba(35,62,70,.15) 100%); }
+   background: radial-gradient(70% 55% at 50% 30%, rgba(6,24,10,.55) 0%, rgba(6,24,10,.35) 60%, rgba(4,16,7,.75) 100%),
+               linear-gradient(180deg, rgba(4,16,7,.35) 0%, transparent 35%, rgba(4,16,7,.85) 100%); }
 .tm-hero > * { position: relative; }
-.tm-nav { display: flex; align-items: center; justify-content: space-between; }
-.tm-logo { font-family: var(--display); font-size: 1.9rem; letter-spacing: 2px; color: #fff; }
+.tm-nav { display: flex; align-items: center; gap: 30px; width: fit-content; margin: 0 auto; padding: 8px 10px 8px 20px;
+   border-radius: 999px; background: rgba(13,59,22,.45); border: 1px solid rgba(234,211,157,.35);
+   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.tm-logo { font-family: var(--display); font-size: 1.35rem; letter-spacing: 2px; color: #fff; }
 .tm-logo span { color: var(--accent); }
-.tm-links { display: flex; gap: 34px; font-size: .92rem; color: #fff; opacity: .92; }
-.tm-links a { color: #fff !important; text-decoration: none !important; }
+.tm-links { display: flex; gap: 26px; font-size: .86rem; color: #fff; }
+.tm-links a { color: rgba(255,255,255,.88) !important; text-decoration: none !important; }
 .tm-links a:hover { color: var(--accent) !important; }
-.tm-nav-note { font-size: .78rem; color: rgba(255,255,255,.75); }
-.tm-body { display: flex; gap: 36px; align-items: flex-end; margin-top: 120px; }
-.tm-copy { flex: 0 0 39%; }
-.tm-kicker { display: flex; flex-direction: column; gap: 10px; color: #fff; font-size: 1rem; }
-.tm-kicker::before { content: ""; width: 54px; height: 2px; background: var(--accent); }
-.tm-title { font-family: var(--display); color: var(--accent); font-size: 4.6rem; line-height: .98;
-   margin: 18px 0 14px; letter-spacing: 1px; }
-.tm-lead { color: rgba(255,255,255,.85); font-size: .82rem; line-height: 1.65; max-width: 430px; }
-.tm-cta { display: flex; align-items: center; gap: 16px; margin-top: 26px; }
-.tm-dot { width: 34px; height: 34px; border-radius: 50%; background: var(--crimson); display: grid;
-   place-items: center; color: var(--accent); font-size: .9rem; border: 1px solid rgba(234,211,157,.5); }
-.tm-pill { border: 1px solid var(--accent); color: #fff; border-radius: 999px; padding: 8px 20px;
-   font-size: .78rem; letter-spacing: .5px; text-transform: uppercase; }
-.tm-cards { flex: 1; display: flex; gap: 14px; overflow: hidden; margin-right: -44px; }
-.tm-card { flex: 0 0 152px; height: 205px; border-radius: 16px; overflow: hidden; position: relative;
-   background-size: cover; background-position: center; box-shadow: 0 12px 30px rgba(0,0,0,.4);
-   transition: transform .25s ease; }
-.tm-card:hover { transform: translateY(-6px); }
-.tm-card .tm-emoji { position: absolute; top: 38%; left: 50%; transform: translate(-50%,-50%); font-size: 3rem; }
-.tm-card .tm-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 10px;
-   background: linear-gradient(transparent, rgba(0,0,0,.75)); color: #fff; }
-.tm-card .tm-label b { display: block; font-family: var(--display); font-size: 1.35rem; letter-spacing: 1px; font-weight: 400; }
-.tm-card .tm-label small { opacity: .8; font-size: .7rem; }
-.tm-card.tm-active { outline: 2px solid var(--accent); outline-offset: -2px; }
-.tm-counter { position: absolute; right: 40px; bottom: 34px; font-family: var(--display);
-   font-size: 2.6rem; color: var(--accent); }
-.tm-track { position: absolute; left: calc(39% + 200px); right: 110px; bottom: 56px; height: 1px; background: rgba(234,211,157,.35); }
-.tm-track i { display: block; height: 2px; margin-top: -1px; background: var(--accent); }
+.tm-nav-note { font-size: .76rem; font-weight: 600; color: var(--meadow); background: var(--accent);
+   border-radius: 999px; padding: 7px 16px; }
+.tm-copy { text-align: center; max-width: 760px; margin: 64px auto 0; padding: 0 24px; }
+.tm-kicker { color: var(--accent); font-size: .8rem; letter-spacing: 3px; text-transform: uppercase; }
+.tm-title { font-family: var(--display); color: #fff; font-size: 4.4rem; line-height: 1; margin: 14px 0 16px; letter-spacing: 1px;
+   text-shadow: 0 4px 30px rgba(0,0,0,.45); }
+.tm-title span { color: var(--accent); }
+.tm-lead { color: rgba(255,255,255,.85); font-size: .9rem; line-height: 1.65; max-width: 620px; margin: 0 auto; }
+.tm-cta { display: inline-flex; align-items: center; gap: 12px; margin-top: 22px; color: #fff; font-size: 1rem;
+   padding-bottom: 6px; border-bottom: 1px solid var(--accent); }
+.tm-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--accent); }
+.tm-arc { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 46px;
+   perspective: 1100px; perspective-origin: 50% 40%; }
+.tm-card { flex: 0 0 auto; border-radius: 16px; overflow: hidden; position: relative;
+   background-size: cover; background-position: center; border: 1px solid rgba(255,255,255,.35);
+   box-shadow: 0 18px 40px rgba(0,0,0,.55); transition: transform .35s ease; }
+.tm-card::after { content: ""; position: absolute; inset: 0; border-radius: 16px;
+   background: linear-gradient(115deg, rgba(255,255,255,.18) 0%, transparent 35%); pointer-events: none; }
+.tm-card .tm-emoji { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); font-size: 2.6rem; }
+.tm-card .tm-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 12px 12px;
+   background: linear-gradient(transparent, rgba(0,0,0,.8)); color: #fff; }
+.tm-card .tm-label b { display: block; font-family: var(--display); font-size: 1.25rem; letter-spacing: 1px; font-weight: 400; }
+.tm-card .tm-label small { opacity: .8; font-size: .68rem; }
+.tm-card.tm-active { border: 2px solid var(--accent); box-shadow: 0 0 0 4px rgba(234,211,157,.25), 0 18px 40px rgba(0,0,0,.6); }
+.tm-counter { position: absolute; right: 36px; bottom: 30px; font-family: var(--display); font-size: 2.2rem; color: var(--accent); }
+.tm-counter small { font-size: 1rem; color: rgba(255,255,255,.6); }
 
 /* hero controls (real Streamlit buttons pulled up into the hero) */
-.st-key-hero_controls { margin-top: -96px; margin-bottom: 40px; position: relative; z-index: 5; padding-left: calc(39% + 60px); }
-.st-key-hero_controls [data-testid="stHorizontalBlock"] { gap: 12px; align-items: center; flex-wrap: nowrap; }
+.st-key-hero_controls { margin-top: -100px; margin-bottom: 44px; position: relative; z-index: 5; }
+.st-key-hero_controls [data-testid="stHorizontalBlock"] { gap: 12px; align-items: center; flex-wrap: nowrap; justify-content: center; }
 .st-key-hero_controls [data-testid="stColumn"] { width: auto !important; flex: 0 0 auto !important; min-width: 0 !important; }
 .st-key-hero_controls .stButton > button { border-radius: 999px; border: 1px solid var(--accent);
    background: rgba(13,59,22,.45); color: var(--accent); min-height: 46px; }
@@ -209,10 +209,10 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 [data-testid="stAlertContentInfo"], [data-testid="stAlertContentInfo"] p, [data-testid="stAlertContentInfo"] strong {
    color: var(--ink) !important; }
 .tm-answer { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 6px 24px; }
+@media (max-width: 700px) { .tm-card.tm-mid { display: none; } .tm-title { font-size: 2.5rem; } .tm-nav-note { display: none; } .tm-counter { display: none; } }
 @media (max-width: 1100px) {
-  .tm-body { flex-direction: column; align-items: stretch; margin-top: 60px; }
-  .tm-copy { flex: none; } .tm-links { display: none; } .tm-grid, .tm-steps { grid-template-columns: repeat(2, 1fr); }
-  .st-key-hero_controls { padding-left: 44px; } .tm-track { display: none; }
+  .tm-links { display: none; } .tm-grid, .tm-steps { grid-template-columns: repeat(2, 1fr); }
+  .tm-title { font-size: 3.2rem; } .tm-arc { gap: 12px; } .tm-card.tm-far { display: none; }
 }
 </style>
 """
@@ -236,17 +236,36 @@ def styles() -> str:
 
 
 # ------------------------------------------------------------------ hero
+ARC_MAX_CARDS = 7      # the curved row shows up to this many destinations (an odd number keeps it centred)
+
+
+def arc_offsets(count: int) -> list[int]:
+    """Positions in the curved row, from left to right; 0 is the middle (selected) card."""
+    visible = min(ARC_MAX_CARDS, count if count % 2 else count - 1)
+    half = max(visible, 1) // 2
+    return list(range(-half, half + 1))
+
+
+def _arc_style(offset: int) -> str:
+    """Outer cards are bigger and turned towards the middle, like the inside of a curved wall."""
+    a = abs(offset)
+    width, height = 118 + 30 * a, 158 + 48 * a
+    return (f"width:{width}px;height:{height}px;"
+            f"transform:rotateY({-offset * 16}deg) translateZ({a * 18}px);")
+
+
 def hero(start: int, flight_source: str, hotel_source: str, has_trip: bool = False) -> str:
+    n_dest = len(DESTINATIONS)
     cards = []
-    for n in range(len(DESTINATIONS)):
-        d = DESTINATIONS[(start + n) % len(DESTINATIONS)]
+    for offset in arc_offsets(n_dest):
+        d = DESTINATIONS[(start + offset) % n_dest]
         photo = _image_uri(ASSETS / "destinations" / f"{d['slug']}.jpg")
         bg = f"url('{photo}')" if photo else f"linear-gradient(160deg, {d['colors'][0]}, {d['colors'][1]})"
         emoji = "" if photo else f"<div class='tm-emoji'>{d['emoji']}</div>"
-        active = " tm-active" if n == 0 else ""
-        cards.append(f"<div class='tm-card{active}' style=\"background-image:{bg}\">{emoji}"
+        kind = ("tm-active" if offset == 0 else "tm-mid" if abs(offset) == 1 else
+                "tm-near" if abs(offset) == 2 else "tm-far")
+        cards.append(f"<div class='tm-card {kind}' style=\"background-image:{bg};{_arc_style(offset)}\">{emoji}"
                      f"<div class='tm-label'><b>{escape(d['name'])}</b><small>{escape(d['country'])}</small></div></div>")
-    progress = (start % len(DESTINATIONS) + 1) / len(DESTINATIONS) * 100
     # only links whose section is on the page right now (the anchors live further down)
     links = ('<a href="#trip">Your trip</a><a href="#trip-tabs">Flights, hotels and bookings</a>' if has_trip
              else '<a href="#how">How it works</a>')
@@ -257,19 +276,16 @@ def hero(start: int, flight_source: str, hotel_source: str, has_trip: bool = Fal
         <div class="tm-links">{links}</div>
         <div class="tm-nav-note">Test bookings only</div>
       </div>
-      <div class="tm-body">
-        <div class="tm-copy">
-          <div class="tm-kicker">Your AI travel planner</div>
-          <div class="tm-title">TRAVEL FAR,<br>PLAN SMART</div>
-          <div class="tm-lead">Tell TravelMate where you want to go. It checks the weather, finds real places,
-            compares {escape(flight_source)} flights and {escape(hotel_source)} hotels, builds a day-by-day plan
-            and keeps you on budget. Nothing is booked until you approve it.</div>
-          <div class="tm-cta"><div class="tm-dot">✈</div><div class="tm-pill">Fill in the trip form to start</div></div>
-        </div>
-        <div class="tm-cards">{''.join(cards)}</div>
+      <div class="tm-copy">
+        <div class="tm-kicker">Your AI travel planner</div>
+        <div class="tm-title">TRAVEL FAR, <span>PLAN SMART</span></div>
+        <div class="tm-lead">Tell TravelMate where you want to go. It checks the weather, finds real places,
+          compares {escape(flight_source)} flights and {escape(hotel_source)} hotels, builds a day-by-day plan
+          and keeps you on budget. Nothing is booked until you approve it.</div>
+        <div class="tm-cta"><span class="tm-dot"></span>Pick a destination below or fill in the trip form</div>
       </div>
-      <div class="tm-track"><i style="width:{progress:.0f}%"></i></div>
-      <div class="tm-counter">{start % len(DESTINATIONS) + 1:02d}</div>
+      <div class="tm-arc">{''.join(cards)}</div>
+      <div class="tm-counter">{start % n_dest + 1:02d}<small> / {n_dest:02d}</small></div>
     </div>""")
 
 
