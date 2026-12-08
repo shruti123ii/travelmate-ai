@@ -25,6 +25,13 @@ day-by-day itinerary, calculates a budget, and prepares booking drafts that **on
   `demo/my_demo_trip.json` if you saved one with **Save as demo trip**, otherwise the bundled example
   in `demo/demo_trip.json`. Useful for presentations or when the Groq limit is reached.
 
+## Book on real websites
+
+Each flight and hotel has a link that opens the same search on a real site in a new tab: **Skyscanner**
+(exact route and date, when airport codes are known) and **Google Flights** for flights, **Booking.com**
+for hotels (by hotel name for real hotels, by city for sample ones). TravelMate only builds the link;
+prices there are live and booking there is real, with real payment.
+
 ## Accounts and database
 
 - **Sign up / log in** in the sidebar. Passwords are stored only as salted **scrypt** hashes (Python's

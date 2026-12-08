@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 import streamlit as st
 
-from travelmate import auth, booking, config, db, demo, llm, ui
+from travelmate import auth, booking, config, db, demo, links, llm, ui
 from travelmate.agent import Agent
 from travelmate.llm import LLMError
 from travelmate.toolkit import TRAVEL_SYSTEM_PROMPT, build_tools
@@ -323,6 +323,8 @@ st.markdown(ui.section("Your trip", "Demo trip (saved, no AI calls)" if st.sessi
                        else "Planned live by the AI agent", anchor="trip"), unsafe_allow_html=True)
 st.markdown(ui.overview(data_for("search_flights"), data_for("search_hotels"), budget_result),
             unsafe_allow_html=True)
+st.caption("🔗 The **Book on …** links open a real booking site in a new tab. Prices there are live and will "
+           "differ from these test prices, and a booking there is real, with real payment.")
 if budget_result and not budget_result["within_budget"]:
     st.warning("This plan is over your budget. See the suggestions in the Summary or Cost tab.")
 
@@ -356,8 +358,15 @@ with tab_flights:
         st.dataframe([{"Airline": o["airline"], "Departs": o["departure_time"],
                        "Arrives": o.get("arrival_time", ""), "Stops": o["stops"],
                        "Per person": o["price_per_person"], "Total": o["total_price"],
-                       "Currency": o["currency"]} for o in r["options"]], hide_index=True)
+                       "Currency": o["currency"],
+                       "Skyscanner": links.skyscanner_flight(o, r.get("travellers")),
+                       "Google Flights": links.google_flights(o)} for o in r["options"]], hide_index=True,
+                     column_config={
+                         "Skyscanner": st.column_config.LinkColumn("Skyscanner", display_text="Open ↗"),
+                         "Google Flights": st.column_config.LinkColumn("Google Flights", display_text="Open ↗")})
         st.caption("⚠️ " + r["data_source"] + "  " + r.get("note", ""))
+    if results:
+        st.caption("🔗 " + links.EXTERNAL_NOTE)
     prepare_picker("flight", results, lambda o: (
         f"{o['origin']} → {o['destination']} {o['date']} {o['departure_time']} "
         f"{o['airline']} - {o['currency']} {o['total_price']:,.0f}"))
@@ -371,11 +380,16 @@ with tab_hotels:
         if r["options"]:
             st.dataframe([{"Hotel": o["name"], "Stars": o["stars"], "Room": o.get("room", ""),
                            "Per night (per room)": o["price_per_night_per_room"], "Rooms": o["rooms"],
-                           "Nights": o["nights"], "Total": o["total_price"], "Currency": o["currency"]}
-                          for o in r["options"]], hide_index=True)
+                           "Nights": o["nights"], "Total": o["total_price"], "Currency": o["currency"],
+                           "Booking.com": links.booking_hotel(o, r["city"], r["check_in"], r.get("guests"))}
+                          for o in r["options"]], hide_index=True,
+                         column_config={"Booking.com": st.column_config.LinkColumn("Booking.com",
+                                                                                  display_text="Open ↗")})
         else:
             st.write(r["note"])
         st.caption("⚠️ " + r["data_source"] + "  " + r.get("note", ""))
+    if results:
+        st.caption("🔗 " + links.EXTERNAL_NOTE)
     prepare_picker("hotel", results, lambda o: (
         f"{o['name']} - {o['currency']} {o['total_price']:,.0f} total"))
 

@@ -61,7 +61,7 @@ def search_hotels(city: str, check_in: str, nights: int, guests: int = 1,
     params = {"city": city, "check_in": check_in, "nights": nights, "guests": guests,
               "max_price_per_night": max_price_per_night, "currency": currency}
     offers.register("hotel", options, params)
-    result = {"data_source": MOCK_LABEL, "city": city, "check_in": check_in, "options": options,
+    result = {"data_source": MOCK_LABEL, "city": city, "check_in": check_in, "guests": guests, "options": options,
               "note": "Sample hotels. Test bookings only.", "_search_params": params}
     if not options:
         result["note"] = "No sample hotels fit under that nightly price."
@@ -110,7 +110,7 @@ def _search_stays(city: str, check_in: date, nights: int, guests: int,
         note += f" Exchange rate unavailable, so prices are in the hotel's currency, not {currency}."
     if not options:
         note = "No test-mode hotels found" + (" under that nightly price." if results else " near this city.")
-    return {"data_source": STAYS_LABEL, "city": city, "check_in": check_in.isoformat(),
+    return {"data_source": STAYS_LABEL, "city": city, "check_in": check_in.isoformat(), "guests": guests,
             "options": options, "note": note}
 
 
@@ -160,5 +160,5 @@ def _search_liteapi(city: str, check_in: date, nights: int, guests: int,
     note = "Cheapest room per hotel, LiteAPI sandbox. Test bookings only."
     if not options:
         note = "No sandbox hotels found" + (" under that nightly price." if priced else " near this city.")
-    return {"data_source": LITEAPI_LABEL, "city": city, "check_in": check_in.isoformat(),
+    return {"data_source": LITEAPI_LABEL, "city": city, "check_in": check_in.isoformat(), "guests": guests,
             "options": options, "note": note}

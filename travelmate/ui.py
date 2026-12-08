@@ -7,7 +7,7 @@ from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
-from travelmate import config
+from travelmate import config, links
 
 ASSETS = config.PROJECT_ROOT / "assets"
 # Colour palette (meadow green, mustard cream, olive, outer space, crimson)
@@ -168,6 +168,9 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .tm-tile .tm-big { font-family: var(--display); font-size: 2.1rem; color: var(--ink); line-height: 1.05; margin-top: 6px; }
 .tm-tile .tm-sub { color: var(--muted); font-size: .8rem; margin-top: 4px; }
 .tm-tile .tm-price { color: var(--hi); font-weight: 600; margin-top: 10px; font-size: .95rem; }
+.tm-book { display: inline-block; margin-top: 10px; font-size: .78rem; font-weight: 600; color: var(--meadow) !important;
+   border: 1px solid var(--meadow); border-radius: 999px; padding: 3px 12px; text-decoration: none !important; }
+.tm-book:hover { background: var(--meadow); color: var(--accent) !important; }
 .tm-bar { height: 8px; background: rgba(13,59,22,.15); border-radius: 99px; margin-top: 12px; overflow: hidden; }
 .tm-bar i { display: block; height: 100%; border-radius: 99px; }
 
@@ -284,22 +287,29 @@ def source_badges(flights: str, hotels: str) -> str:
 
 
 # ------------------------------------------------------------------ trip overview
-def _chosen(results: list, amount) -> dict | None:
-    """The option whose total matches what the budget used (the one the AI picked)."""
-    options = [o for r in results for o in r.get("options", [])]
-    for o in options:
-        if amount is not None and abs(float(o.get("total_price", -1)) - float(amount)) < 0.5:
-            return o
-    return None
+def _chosen(results: list, amount) -> tuple[dict | None, dict]:
+    """The option whose total matches what the budget used (the one the AI picked), and its result."""
+    for r in results:
+        for o in r.get("options", []):
+            if amount is not None and abs(float(o.get("total_price", -1)) - float(amount)) < 0.5:
+                return o, r
+    return None, {}
+
+
+def _book_link(url: str | None, site: str) -> str:
+    if not url:
+        return ""
+    return (f"<a class='tm-book' href='{escape(url, quote=True)}' target='_blank' rel='noopener noreferrer'>"
+            f"Book on {escape(site)} ↗</a>")
 
 
 def overview(flight_results: list, hotel_results: list, budget: dict | None) -> str:
     amounts = {i["label"]: i["amount"] for i in (budget or {}).get("items", [])}
-    out = _chosen(flight_results[:1], amounts.get("Outbound flights")) if flight_results else None
-    back = _chosen(flight_results[1:], amounts.get("Return flights")) if len(flight_results) > 1 else None
-    hotel = _chosen(hotel_results, amounts.get("Hotel")) if hotel_results else None
+    out, out_r = _chosen(flight_results[:1], amounts.get("Outbound flights"))
+    back, back_r = _chosen(flight_results[1:], amounts.get("Return flights"))
+    hotel, hotel_r = _chosen(hotel_results, amounts.get("Hotel"))
 
-    def flight_tile(tag, o):
+    def flight_tile(tag, o, r):
         if not o:
             return f"<div class='tm-tile'><div class='tm-tag'>{tag}</div><div class='tm-big'>—</div>" \
                    f"<div class='tm-sub'>No flight chosen yet</div></div>"
@@ -309,7 +319,9 @@ def overview(flight_results: list, hotel_results: list, budget: dict | None) -> 
                 f"{escape(str(o['destination']).split(',')[0])}</div>"
                 f"<div class='tm-sub'>{escape(str(o['airline']))} · {escape(str(o['departure_time']))}{arrive}"
                 f" · {o.get('stops', 0)} stop(s)</div>"
-                f"<div class='tm-price'>{_money(o['total_price'], o['currency'])}</div></div>")
+                f"<div class='tm-price'>{_money(o['total_price'], o['currency'])}</div>"
+                f"{_book_link(links.skyscanner_flight(o, r.get('travellers')), 'Skyscanner') or _book_link(links.google_flights(o), 'Google Flights')}"
+                f"</div>")
 
     if hotel:
         stars = "★" * int(hotel["stars"]) if isinstance(hotel.get("stars"), (int, float)) and hotel["stars"] else ""
@@ -317,7 +329,9 @@ def overview(flight_results: list, hotel_results: list, budget: dict | None) -> 
                       f"<div class='tm-big'>{escape(str(hotel['name']))}</div>"
                       f"<div class='tm-sub'>{stars} {hotel['rooms']} room(s) · "
                       f"{_money(hotel['price_per_night_per_room'], hotel['currency'])} per night</div>"
-                      f"<div class='tm-price'>{_money(hotel['total_price'], hotel['currency'])}</div></div>")
+                      f"<div class='tm-price'>{_money(hotel['total_price'], hotel['currency'])}</div>"
+                      f"{_book_link(links.booking_hotel(hotel, hotel_r.get('city'), hotel_r.get('check_in'), hotel_r.get('guests')), 'Booking.com')}"
+                      f"</div>")
     else:
         hotel_tile = ("<div class='tm-tile'><div class='tm-tag'>Hotel</div><div class='tm-big'>—</div>"
                       "<div class='tm-sub'>No hotel chosen yet</div></div>")
@@ -334,7 +348,7 @@ def overview(flight_results: list, hotel_results: list, budget: dict | None) -> 
     else:
         budget_tile = ("<div class='tm-tile'><div class='tm-tag'>Budget</div><div class='tm-big'>—</div>"
                        "<div class='tm-sub'>Not calculated yet</div></div>")
-    return _compact(f"<div class='tm-grid'>{flight_tile('Outbound', out)}{flight_tile('Return', back)}"
+    return _compact(f"<div class='tm-grid'>{flight_tile('Outbound', out, out_r)}{flight_tile('Return', back, back_r)}"
                     f"{hotel_tile}{budget_tile}</div>")
 
 
