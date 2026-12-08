@@ -12,7 +12,7 @@ from travelmate import config, links
 ASSETS = config.PROJECT_ROOT / "assets"
 # Colour palette (meadow green, mustard cream, olive, outer space, crimson)
 MEADOW, CREAM, OLIVE, SPACE, CRIMSON = "#0D3B16", "#EAD39D", "#737F35", "#233E46", "#52110F"
-DAY_COLOURS = ["#52110F", "#0D3B16", "#C77D1A", "#233E46", "#737F35", "#8E3B8C", "#1F6FB2"]  # map pins, one per day
+DAY_COLOURS = ["#E9A86A", "#8FD18F", "#EAD39D", "#7CC3E0", "#E58A8A", "#C9A2E8", "#C3D46E"]  # map pins, bright on a dark map
 
 
 def day_colour(day: int) -> str:
@@ -34,6 +34,20 @@ DESTINATIONS = [
      "emoji": "🌴", "colors": ("#737F35", "#0D3B16")},
     {"slug": "tokyo", "name": "Tokyo", "country": "Japan", "query": "Tokyo, Japan",
      "emoji": "🏯", "colors": ("#52110F", "#233E46")},
+    {"slug": "london", "name": "London", "country": "UK", "query": "London, United Kingdom",
+     "emoji": "🎡", "colors": ("#233E46", "#0D3B16")},
+    {"slug": "kerala", "name": "Kerala", "country": "India", "query": "Kochi, Kerala, India",
+     "emoji": "🛶", "colors": ("#737F35", "#233E46")},
+    {"slug": "singapore", "name": "Singapore", "country": "Singapore", "query": "Singapore",
+     "emoji": "🌆", "colors": ("#52110F", "#737F35")},
+    {"slug": "jaipur", "name": "Jaipur", "country": "India", "query": "Jaipur, Rajasthan, India",
+     "emoji": "🏰", "colors": ("#D9B77C", "#52110F")},
+    {"slug": "maldives", "name": "Maldives", "country": "Maldives", "query": "Male, Maldives",
+     "emoji": "🏝️", "colors": ("#8FA3A8", "#0D3B16")},
+    {"slug": "new-york", "name": "New York", "country": "USA", "query": "New York, United States",
+     "emoji": "🗽", "colors": ("#233E46", "#52110F")},
+    {"slug": "rome", "name": "Rome", "country": "Italy", "query": "Rome, Lazio, Italy",
+     "emoji": "🏛️", "colors": ("#D9B77C", "#233E46")},
 ]
 
 
@@ -72,37 +86,38 @@ CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;500;600&display=swap');
 :root { --accent: ACCENT; --meadow: #0D3B16; --olive: #737F35; --space: #233E46; --crimson: #52110F;
-   --ink: #0D3B16; --muted: #55603A; --hi: #52110F; --card: #F6E9C6; --panel: #F6E9C6;
-   --line: rgba(115,127,53,0.45); --on-dark: #F6EEDC;
+   --ink: #F6E9C6; --muted: #BDB58F; --hi: #E9C27A; --card: rgba(10,26,14,.78); --panel: rgba(10,26,14,.72);
+   --line: rgba(234,211,157,.22); --on-dark: #F6EEDC;
    --display: 'Bebas Neue', 'Oswald', 'Anton', Impact, 'Arial Narrow', 'Liberation Sans Narrow', sans-serif; }
 .stApp, .stApp p, .stApp label, .stApp input, .stApp textarea, .stApp li, .stApp button { font-family: 'Poppins', 'Segoe UI', sans-serif; }
-.stApp { background: radial-gradient(1100px 600px at 90% -10%, rgba(255,247,225,.75) 0%, transparent 60%),
-   radial-gradient(900px 600px at 0% 100%, rgba(115,127,53,.18) 0%, transparent 60%), #EAD39D; color: var(--ink); }
+.stApp { background: PAGE_BG; color: var(--ink); }
+.stApp [data-testid="stCaptionContainer"], .stApp .stMarkdown p { text-shadow: 0 1px 8px rgba(0,0,0,.55); }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stAppDeployButton"], [data-testid="stMainMenu"], #MainMenu, footer { display: none !important; }
 /* the button that re-opens a collapsed sidebar: make it easy to find */
-[data-testid="stExpandSidebarButton"] { visibility: visible !important; background: var(--meadow) !important;
-   color: var(--accent) !important; border-radius: 999px; box-shadow: 0 4px 14px rgba(13,59,22,.35); }
-[data-testid="stExpandSidebarButton"] * { color: var(--accent) !important; fill: var(--accent) !important; }
-.block-container { padding-top: 1.2rem; max-width: 1250px; }
+[data-testid="stExpandSidebarButton"] { visibility: visible !important; background: var(--accent) !important;
+   color: var(--meadow) !important; border-radius: 999px; box-shadow: 0 4px 18px rgba(0,0,0,.5); }
+[data-testid="stExpandSidebarButton"] * { color: var(--meadow) !important; fill: var(--meadow) !important; }
+.block-container { padding: 0 3rem 3rem; max-width: none; }
 h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-weight: 400 !important; }
 
 /* sidebar form */
-[data-testid="stSidebar"] { background: linear-gradient(180deg, #E2C88C 0%, #DDBF7F 100%); border-right: 1px solid var(--line); }
+[data-testid="stSidebar"] { background: rgba(8,22,11,.94); backdrop-filter: blur(12px); border-right: 1px solid var(--line); }
 [data-testid="stSidebar"] h2 { font-size: 2rem; color: var(--ink); margin-bottom: 0; }
 .tm-side-sub { color: var(--muted); font-size: .8rem; margin: -.3rem 0 1rem; }
-[data-testid="stSidebar"] .stButton > button[kind="primary"] { background: var(--meadow); color: var(--accent) !important;
+[data-testid="stSidebar"] .stButton > button[kind="primary"] { background: var(--accent); color: var(--meadow) !important;
    border: none; border-radius: 999px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
 [data-testid="stSidebar"] .stButton > button[kind="primary"]:hover { filter: brightness(1.06); }
 
 /* hero: centred title over a photo, destinations in a curved row of tilted cards */
-.tm-hero { position: relative; border-radius: 26px; overflow: hidden; min-height: 760px; padding: 24px 0 120px;
-   background: HERO_BG; background-size: cover; background-position: center; box-shadow: 0 30px 80px rgba(0,0,0,.45); border: 1px solid var(--line); }
-.tm-hero::before { content: ""; position: absolute; inset: 0;
-   background: radial-gradient(70% 55% at 50% 30%, rgba(6,24,10,.55) 0%, rgba(6,24,10,.35) 60%, rgba(4,16,7,.75) 100%),
-               linear-gradient(180deg, rgba(4,16,7,.35) 0%, transparent 35%, rgba(4,16,7,.85) 100%); }
+.tm-hero { position: relative; overflow: hidden; min-height: 100vh; min-height: 100dvh; margin: 0 -3rem;
+   padding: 70px 0 130px; display: flex; flex-direction: column; justify-content: center;
+   background: HERO_BG; background-size: cover; background-position: center; HERO_BLUR
+   border-bottom: 1px solid var(--line); box-shadow: 0 30px 60px rgba(0,0,0,.45); }
+.tm-hero::before { content: ""; position: absolute; inset: 0; background: HERO_SHADE; }
 .tm-hero > * { position: relative; }
-.tm-nav { display: flex; align-items: center; gap: 30px; width: fit-content; margin: 0 auto; padding: 8px 10px 8px 20px;
+.tm-nav { position: absolute !important; top: 22px; left: 50%; transform: translateX(-50%); z-index: 2;
+   display: flex; align-items: center; gap: 30px; width: max-content; padding: 8px 10px 8px 20px;
    border-radius: 999px; background: rgba(13,59,22,.45); border: 1px solid rgba(234,211,157,.35);
    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .tm-logo { font-family: var(--display); font-size: 1.35rem; letter-spacing: 2px; color: #fff; }
@@ -112,7 +127,7 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .tm-links a:hover { color: var(--accent) !important; }
 .tm-nav-note { font-size: .76rem; font-weight: 600; color: var(--meadow); background: var(--accent);
    border-radius: 999px; padding: 7px 16px; }
-.tm-copy { text-align: center; max-width: 760px; margin: 64px auto 0; padding: 0 24px; }
+.tm-copy { text-align: center; max-width: 780px; margin: 30px auto 0; padding: 0 24px; }
 .tm-kicker { color: var(--accent); font-size: .8rem; letter-spacing: 3px; text-transform: uppercase; }
 .tm-title { font-family: var(--display); color: #fff; font-size: 4.4rem; line-height: 1; margin: 14px 0 16px; letter-spacing: 1px;
    text-shadow: 0 4px 30px rgba(0,0,0,.45); }
@@ -121,14 +136,16 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .tm-cta { display: inline-flex; align-items: center; gap: 12px; margin-top: 22px; color: #fff; font-size: 1rem;
    padding-bottom: 6px; border-bottom: 1px solid var(--accent); }
 .tm-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--accent); }
-.tm-arc { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 46px;
-   perspective: 1100px; perspective-origin: 50% 40%; }
-.tm-card { flex: 0 0 auto; border-radius: 16px; overflow: hidden; position: relative;
+/* the ring: every card sits on the inside of one big circle around the viewer */
+.tm-arc { position: relative; height: 340px; margin-top: 4vh; perspective: 1000px; perspective-origin: 50% 45%; }
+.tm-ring { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.tm-card { position: absolute; width: 168px; height: 228px; left: -84px; top: -114px; border-radius: 16px; overflow: hidden;
    background-size: cover; background-position: center; border: 1px solid rgba(255,255,255,.35);
-   box-shadow: 0 18px 40px rgba(0,0,0,.55); transition: transform .35s ease; }
+   box-shadow: 0 18px 40px rgba(0,0,0,.55); backface-visibility: hidden; }
 .tm-card::after { content: ""; position: absolute; inset: 0; border-radius: 16px;
    background: linear-gradient(115deg, rgba(255,255,255,.18) 0%, transparent 35%); pointer-events: none; }
-.tm-card .tm-emoji { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); font-size: 2.6rem; }
+.tm-card .tm-emoji { position: absolute; top: 40%; left: 50%; transform: translate(-50%,-50%); font-size: 3.2rem;
+   filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
 .tm-card .tm-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 12px 12px;
    background: linear-gradient(transparent, rgba(0,0,0,.8)); color: #fff; }
 .tm-card .tm-label b { display: block; font-family: var(--display); font-size: 1.25rem; letter-spacing: 1px; font-weight: 400; }
@@ -138,11 +155,11 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .tm-counter small { font-size: 1rem; color: rgba(255,255,255,.6); }
 
 /* hero controls (real Streamlit buttons pulled up into the hero) */
-.st-key-hero_controls { margin-top: -100px; margin-bottom: 44px; position: relative; z-index: 5; }
+.st-key-hero_controls { margin-top: -105px; margin-bottom: 60px; position: relative; z-index: 5; }
 .st-key-hero_controls [data-testid="stHorizontalBlock"] { gap: 12px; align-items: center; flex-wrap: nowrap; justify-content: center; }
 .st-key-hero_controls [data-testid="stColumn"] { width: auto !important; flex: 0 0 auto !important; min-width: 0 !important; }
 .st-key-hero_controls .stButton > button { border-radius: 999px; border: 1px solid var(--accent);
-   background: rgba(13,59,22,.45); color: var(--accent); min-height: 46px; }
+   background: rgba(8,22,11,.55); color: var(--accent); min-height: 46px; }
 .st-key-hero_controls .stButton > button:hover { background: var(--olive); color: var(--ink); }
 .st-key-hero_prev button, .st-key-hero_next button { width: 46px; padding: 0; }
 .st-key-hero_prev button p, .st-key-hero_next button p { font-size: 1.6rem !important; line-height: 1; margin-top: -3px; }
@@ -154,45 +171,45 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .tm-section .tm-h { font-family: var(--display); font-size: 2.4rem; color: var(--ink); line-height: 1.1; letter-spacing: 1px; }
 .tm-section span { color: var(--muted); font-size: .85rem; }
 .tm-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 8px; }
-.tm-step { background: linear-gradient(160deg, #F9EED2, #F1E0B4); box-shadow: 0 10px 30px rgba(13,59,22,.1); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+.tm-step { background: var(--card); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
 .tm-step b { font-family: var(--display); font-size: 2rem; color: var(--hi); font-weight: 400; }
 .tm-step p { margin: 4px 0 0; font-size: .82rem; color: var(--muted); }
 .tm-step h4 { margin: 2px 0 0; font-size: 1rem; color: var(--ink); font-family: 'Poppins', sans-serif; }
 
 /* source badges */
 .tm-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
-.tm-badge { border: 1px solid rgba(115,127,53,.8); background: rgba(246,233,198,.7); border-radius: 999px; padding: 5px 13px;
+.tm-badge { border: 1px solid var(--line); background: rgba(10,26,14,.7); border-radius: 999px; padding: 5px 13px;
    font-size: .75rem; color: var(--ink); }
 .tm-badge b { color: var(--hi); font-weight: 600; }
 
 /* trip overview cards */
 .tm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 4px 0 18px; }
-.tm-tile { background: linear-gradient(160deg, #F9EED2, #F1E0B4); box-shadow: 0 10px 30px rgba(13,59,22,.12);
+.tm-tile { background: var(--card); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0,0,0,.35);
    border: 1px solid var(--line); border-radius: 20px; padding: 18px 18px 16px; }
 .tm-tile .tm-tag { font-size: .7rem; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); }
 .tm-tile .tm-big { font-family: var(--display); font-size: 2.1rem; color: var(--ink); line-height: 1.05; margin-top: 6px; }
 .tm-tile .tm-sub { color: var(--muted); font-size: .8rem; margin-top: 4px; }
 .tm-tile .tm-price { color: var(--hi); font-weight: 600; margin-top: 10px; font-size: .95rem; }
-.tm-book { display: inline-block; margin-top: 10px; font-size: .78rem; font-weight: 600; color: var(--meadow) !important;
-   border: 1px solid var(--meadow); border-radius: 999px; padding: 3px 12px; text-decoration: none !important; }
-.tm-book:hover { background: var(--meadow); color: var(--accent) !important; }
+.tm-book { display: inline-block; margin-top: 10px; font-size: .78rem; font-weight: 600; color: var(--accent) !important;
+   border: 1px solid var(--accent); border-radius: 999px; padding: 3px 12px; text-decoration: none !important; }
+.tm-book:hover { background: var(--accent); color: var(--meadow) !important; }
 .tm-split { margin-top: 12px; font-size: .74rem; color: var(--muted); }
 .tm-split div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .tm-split b { color: var(--ink); font-weight: 600; white-space: nowrap; }
-.tm-bar { height: 8px; background: rgba(13,59,22,.15); border-radius: 99px; margin-top: 12px; overflow: hidden; }
+.tm-bar { height: 8px; background: rgba(234,211,157,.15); border-radius: 99px; margin-top: 12px; overflow: hidden; }
 .tm-bar i { display: block; height: 100%; border-radius: 99px; }
 
 /* timeline */
 .tm-day { display: grid; grid-template-columns: 120px 1fr; gap: 22px; margin-bottom: 18px; }
 .tm-daylabel b { display: block; font-family: var(--display); font-size: 2.4rem; color: var(--hi); line-height: 1; font-weight: 400; }
 .tm-daylabel span { color: var(--muted); font-size: .8rem; }
-.tm-stops { border-left: 2px solid rgba(115,127,53,.7); padding-left: 22px; }
-.tm-stop { position: relative; padding: 9px 14px; margin-bottom: 8px; background: var(--card); border: 1px solid rgba(115,127,53,.25); border-radius: 12px; }
+.tm-stops { border-left: 2px solid rgba(234,211,157,.35); padding-left: 22px; }
+.tm-stop { position: relative; padding: 9px 14px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(8px); }
 .tm-stop::before { content: ""; position: absolute; left: -30px; top: 15px; width: 12px; height: 12px;
    border-radius: 50%; background: var(--accent); border: 2px solid var(--meadow); }
 .tm-stop .tm-time { color: var(--hi); font-weight: 600; font-size: .82rem; margin-right: 10px; }
 .tm-stop .tm-place { color: var(--ink); font-weight: 600; }
-.tm-maplink { margin-left: 8px; font-size: .72rem; font-weight: 600; color: var(--meadow) !important;
+.tm-maplink { margin-left: 8px; font-size: .72rem; font-weight: 600; color: var(--accent) !important;
   text-decoration: none; white-space: nowrap; }
 .tm-maplink:hover { text-decoration: underline; }
 .tm-stop .tm-addr { display: block; color: var(--muted); font-size: .74rem; margin-top: 2px; }
@@ -200,19 +217,27 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 
 /* tabs, tables and alerts */
 .stTabs [data-baseweb="tab-list"] { gap: 6px; }
-.stTabs button[role="tab"] { border-radius: 999px !important; padding: 6px 18px !important; background: var(--panel); }
-.stTabs button[role="tab"][aria-selected="true"] { background: var(--meadow) !important; color: var(--accent) !important; }
+.stTabs [role="tab"] { border-radius: 999px !important; padding: 6px 18px !important; background: var(--panel);
+   border: 1px solid var(--line); }
+.stTabs [role="tab"]:hover { border-color: var(--accent); }
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"], .stTabs [role="tablist"] > div:not([role="tab"]) { display: none !important; }
+.stTabs [role="tab"][aria-selected="true"] { background: var(--accent) !important; color: var(--meadow) !important; }
+.stTabs [role="tab"][aria-selected="true"] p { color: var(--meadow) !important; }
+[data-testid="stTabPanel"], .st-key-answer, [data-testid="stExpander"], [data-testid="stForm"] {
+   background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 18px; }
+[data-testid="stTabPanel"] { padding: 18px 20px !important; border: 1px solid var(--line); }
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none; }
 .st-key-answer { background: var(--card); border-radius: 18px; }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
-   background: rgba(115,127,53,.16) !important; border: 1px solid rgba(115,127,53,.45); }
+   background: rgba(10,26,14,.8) !important; border: 1px solid var(--line); }
 [data-testid="stAlertContentInfo"], [data-testid="stAlertContentInfo"] p, [data-testid="stAlertContentInfo"] strong {
    color: var(--ink) !important; }
 .tm-answer { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 6px 24px; }
-@media (max-width: 700px) { .tm-card.tm-mid { display: none; } .tm-title { font-size: 2.5rem; } .tm-nav-note { display: none; } .tm-counter { display: none; } }
+@media (max-width: 700px) { .tm-ring { transform: scale(.62); } .tm-arc { height: 250px; } .tm-title { font-size: 2.5rem; } .tm-nav-note { display: none; } .tm-counter { display: none; } }
 @media (max-width: 1100px) {
+  .block-container { padding: 0 1rem 2rem; } .tm-hero { margin: 0 -1rem; }
   .tm-links { display: none; } .tm-grid, .tm-steps { grid-template-columns: repeat(2, 1fr); }
-  .tm-title { font-size: 3.2rem; } .tm-arc { gap: 12px; } .tm-card.tm-far { display: none; }
+  .tm-title { font-size: 3.2rem; } .tm-ring { transform: scale(.8); }
 }
 </style>
 """
@@ -226,32 +251,48 @@ _MOUNTAINS = "data:image/svg+xml," + quote(
     "</svg>")
 
 
+BACKGROUND_FILES = ("background.jpg", "hero.jpg")    # assets/background.jpg (hero.jpg still works too)
+
+
 def styles() -> str:
-    hero = _image_uri(ASSETS / "hero.jpg")
-    hero_bg = f"url('{hero}')" if hero else (
-        f"url(\"{_MOUNTAINS}\") bottom / 100% 70% no-repeat, "
-        "radial-gradient(600px 380px at 72% 18%, rgba(234,211,157,.45) 0%, transparent 60%), "
-        "linear-gradient(180deg, #2E5560 0%, #5E6B34 50%, #0D3B16 100%)")
-    return CSS.replace("ACCENT", ACCENT).replace("HERO_BG", hero_bg)
+    photo = next((uri for uri in (_image_uri(ASSETS / name) for name in BACKGROUND_FILES) if uri), None)
+    if photo:
+        # The page shows the photo sharp; the hero is see-through glass that blurs the same photo.
+        page_bg = (f"linear-gradient(rgba(5,15,8,.35), rgba(5,15,8,.6)), url('{photo}') center / cover fixed, #0B1A0E")
+        shade = ("radial-gradient(60% 45% at 50% 38%, rgba(4,16,7,.45) 0%, rgba(4,16,7,.15) 70%), "
+                 "linear-gradient(180deg, rgba(4,16,7,.2) 0%, transparent 40%, rgba(4,16,7,.6) 100%)")
+        hero_bg, hero_blur = ("rgba(6,20,10,.08)",
+                              "backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15);")
+    else:
+        page_bg = ("radial-gradient(1100px 600px at 90% -10%, rgba(115,127,53,.25) 0%, transparent 60%), "
+                   "radial-gradient(900px 600px at 0% 100%, rgba(35,62,70,.45) 0%, transparent 60%), #0B1A0E")
+        hero_bg, hero_blur = (f"url(\"{_MOUNTAINS}\") bottom / 100% 70% no-repeat, "
+                              "radial-gradient(600px 380px at 72% 18%, rgba(234,211,157,.45) 0%, transparent 60%), "
+                              "linear-gradient(180deg, #2E5560 0%, #5E6B34 50%, #0D3B16 100%)", "")
+        shade = ("radial-gradient(70% 55% at 50% 30%, rgba(6,24,10,.55) 0%, rgba(6,24,10,.35) 60%, rgba(4,16,7,.75) 100%), "
+                 "linear-gradient(180deg, rgba(4,16,7,.35) 0%, transparent 35%, rgba(4,16,7,.85) 100%)")
+    return (CSS.replace("ACCENT", ACCENT).replace("PAGE_BG", page_bg)
+            .replace("HERO_BLUR", hero_blur).replace("HERO_SHADE", shade).replace("HERO_BG", hero_bg))
 
 
 # ------------------------------------------------------------------ hero
-ARC_MAX_CARDS = 7      # the curved row shows up to this many destinations (an odd number keeps it centred)
+ARC_MAX_CARDS = 11     # cards drawn on the ring (odd, so the selected one is in the middle)
+RING_RADIUS = 900      # px: size of the circle the cards stand on
+RING_STEP = 12         # degrees between neighbouring cards
+RING_PUSH = 720        # px: moves the circle towards the viewer, so the side cards come close and look big
 
 
 def arc_offsets(count: int) -> list[int]:
-    """Positions in the curved row, from left to right; 0 is the middle (selected) card."""
+    """Positions on the ring, from left to right; 0 is the middle (selected) card."""
     visible = min(ARC_MAX_CARDS, count if count % 2 else count - 1)
     half = max(visible, 1) // 2
     return list(range(-half, half + 1))
 
 
 def _arc_style(offset: int) -> str:
-    """Outer cards are bigger and turned towards the middle, like the inside of a curved wall."""
-    a = abs(offset)
-    width, height = 118 + 30 * a, 158 + 48 * a
-    return (f"width:{width}px;height:{height}px;"
-            f"transform:rotateY({-offset * 16}deg) translateZ({a * 18}px);")
+    """Turn the card round the circle, then push it out to the rim. The browser's perspective makes far
+    cards (the middle) small and near cards (the sides) big, which gives the feeling of standing inside it."""
+    return f"transform:translateZ({RING_PUSH}px) rotateY({-offset * RING_STEP}deg) translateZ({-RING_RADIUS}px);"
 
 
 def hero(start: int, flight_source: str, hotel_source: str, has_trip: bool = False) -> str:
@@ -266,6 +307,8 @@ def hero(start: int, flight_source: str, hotel_source: str, has_trip: bool = Fal
                 "tm-near" if abs(offset) == 2 else "tm-far")
         cards.append(f"<div class='tm-card {kind}' style=\"background-image:{bg};{_arc_style(offset)}\">{emoji}"
                      f"<div class='tm-label'><b>{escape(d['name'])}</b><small>{escape(d['country'])}</small></div></div>")
+    cta = ("Scroll down to see your trip" if has_trip else
+           "Pick a destination below, then open the trip form with » at the top left")
     # only links whose section is on the page right now (the anchors live further down)
     links = ('<a href="#trip">Your trip</a><a href="#trip-tabs">Flights, hotels and bookings</a>' if has_trip
              else '<a href="#how">How it works</a>')
@@ -282,9 +325,9 @@ def hero(start: int, flight_source: str, hotel_source: str, has_trip: bool = Fal
         <div class="tm-lead">Tell TravelMate where you want to go. It checks the weather, finds real places,
           compares {escape(flight_source)} flights and {escape(hotel_source)} hotels, builds a day-by-day plan
           and keeps you on budget. Nothing is booked until you approve it.</div>
-        <div class="tm-cta"><span class="tm-dot"></span>Pick a destination below or fill in the trip form</div>
+        <div class="tm-cta"><span class="tm-dot"></span>{cta}</div>
       </div>
-      <div class="tm-arc">{''.join(cards)}</div>
+      <div class="tm-arc"><div class="tm-ring">{''.join(cards)}</div></div>
       <div class="tm-counter">{start % n_dest + 1:02d}<small> / {n_dest:02d}</small></div>
     </div>""")
 
@@ -383,7 +426,7 @@ def overview(flight_results: list, hotel_results: list, budget: dict | None) -> 
 
     if budget:
         used = min(float(budget.get("percent_of_budget_used") or 0), 100)
-        color = MEADOW if budget.get("within_budget") else CRIMSON
+        color = "#8FD18F" if budget.get("within_budget") else "#E58A8A"
         status = "Within budget" if budget.get("within_budget") else "Over budget"
         budget_tile = (f"<div class='tm-tile'><div class='tm-tag'>Budget · {status}</div>"
                        f"<div class='tm-big'>{_money(budget['total_estimated'], budget['currency'])}</div>"

@@ -10,7 +10,7 @@ from travelmate.llm import LLMError
 from travelmate.toolkit import TRAVEL_SYSTEM_PROMPT, build_tools, trip_completion_check
 from travelmate.tools.common import ToolError, geocode_city, reset_call_counter
 
-st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide")
+st.set_page_config(page_title="TravelMate AI", page_icon="✈️", layout="wide", initial_sidebar_state="collapsed")
 st.markdown(ui.styles(), unsafe_allow_html=True)
 
 MAX_REQUESTS_PER_SESSION = 10   # protects your free API quota
@@ -297,7 +297,9 @@ def move_hero(step: int) -> None:
 
 
 def pick_destination() -> None:
-    st.session_state.destination = ui.DESTINATIONS[st.session_state.hero_start]["query"]
+    chosen = ui.DESTINATIONS[st.session_state.hero_start]
+    st.session_state.destination = chosen["query"]
+    st.toast(f"{chosen['name']} is in the trip form. Open it with » at the top left.", icon="✈️")
 
 
 st.markdown(ui.hero(st.session_state.hero_start, SOURCE_NAME[config.flight_provider()],
