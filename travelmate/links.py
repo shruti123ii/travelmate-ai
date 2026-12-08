@@ -13,24 +13,34 @@ def _city(place: str) -> str:
     return str(place or "").split(",")[0].strip()
 
 
+# Main airport for common cities, used when a result has no airport codes (sample data).
+AIRPORTS = {
+    "pune": "PNQ", "mumbai": "BOM", "delhi": "DEL", "new delhi": "DEL", "bengaluru": "BLR", "bangalore": "BLR",
+    "chennai": "MAA", "kolkata": "CCU", "hyderabad": "HYD", "ahmedabad": "AMD", "jaipur": "JAI", "kochi": "COK",
+    "goa": "GOI", "panaji": "GOI", "manali": "KUU", "nagpur": "NAG", "lucknow": "LKO", "varanasi": "VNS",
+    "paris": "CDG", "london": "LHR", "dubai": "DXB", "tokyo": "HND", "bali": "DPS", "denpasar": "DPS",
+    "singapore": "SIN", "bangkok": "BKK", "kathmandu": "KTM", "colombo": "CMB", "male": "MLE",
+    "new york": "JFK", "sydney": "SYD", "rome": "FCO", "barcelona": "BCN", "amsterdam": "AMS",
+    "istanbul": "IST", "kuala lumpur": "KUL", "hong kong": "HKG", "seoul": "ICN", "zurich": "ZRH",
+}
+
+
+def airport_code(option: dict, side: str) -> str | None:
+    """The result's own airport code, or the main airport of a known city."""
+    return option.get(f"{side}_code") or AIRPORTS.get(_city(option.get(side)).lower())
+
+
 def skyscanner_flight(option: dict, travellers: int = 1) -> str | None:
-    """Exact route and date on Skyscanner India. Needs airport codes (Duffel results have them)."""
-    origin, destination = option.get("origin_code"), option.get("destination_code")
+    """Exact route, date and travellers on Skyscanner India. None if an airport is unknown."""
+    origin, destination = airport_code(option, "origin"), airport_code(option, "destination")
     if not (origin and destination and option.get("date")):
         return None
-    day = date.fromisoformat(option["date"]).strftime("%y%m%d")
+    try:
+        day = date.fromisoformat(str(option["date"])).strftime("%y%m%d")
+    except ValueError:
+        return None                                   # a bad date gives no link, never a broken one
     return (f"https://www.skyscanner.co.in/transport/flights/{quote(origin.lower())}/{quote(destination.lower())}/"
             f"{day}/?" + urlencode({"adultsv2": max(1, int(travellers or 1))}))
-
-
-def google_flights(option: dict) -> str | None:
-    """A Google Flights search in plain words; works with city names, so sample data gets a link too."""
-    origin = option.get("origin_code") or _city(option.get("origin"))
-    destination = option.get("destination_code") or _city(option.get("destination"))
-    if not (origin and destination and option.get("date")):
-        return None
-    return "https://www.google.com/travel/flights?" + urlencode(
-        {"q": f"one way flights from {origin} to {destination} on {option['date']}"})
 
 
 def booking_hotel(option: dict, city: str, check_in: str, guests: int | None = None) -> str | None:
@@ -40,7 +50,10 @@ def booking_hotel(option: dict, city: str, check_in: str, guests: int | None = N
         return None
     rooms = max(1, int(option.get("rooms") or 1))
     nights = max(1, int(option.get("nights") or 1))
-    check_out = (date.fromisoformat(check_in) + timedelta(days=nights)).isoformat()
+    try:
+        check_out = (date.fromisoformat(str(check_in)) + timedelta(days=nights)).isoformat()
+    except ValueError:
+        return None
     real_hotel = option.get("provider") in ("liteapi", "duffel")
     query = f"{option.get('name')}, {_city(city)}" if real_hotel and option.get("name") else city
     return "https://www.booking.com/searchresults.html?" + urlencode(

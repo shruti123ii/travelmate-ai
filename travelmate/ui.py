@@ -320,7 +320,7 @@ def overview(flight_results: list, hotel_results: list, budget: dict | None) -> 
                 f"<div class='tm-sub'>{escape(str(o['airline']))} · {escape(str(o['departure_time']))}{arrive}"
                 f" · {o.get('stops', 0)} stop(s)</div>"
                 f"<div class='tm-price'>{_money(o['total_price'], o['currency'])}</div>"
-                f"{_book_link(links.skyscanner_flight(o, r.get('travellers')), 'Skyscanner') or _book_link(links.google_flights(o), 'Google Flights')}"
+                f"{_book_link(links.skyscanner_flight(o, r.get('travellers')), 'Skyscanner')}"
                 f"</div>")
 
     if hotel:

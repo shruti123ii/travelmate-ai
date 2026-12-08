@@ -28,8 +28,8 @@ day-by-day itinerary, calculates a budget, and prepares booking drafts that **on
 ## Book on real websites
 
 Each flight and hotel has a link that opens the same search on a real site in a new tab: **Skyscanner**
-(exact route and date, when airport codes are known) and **Google Flights** for flights, **Booking.com**
-for hotels (by hotel name for real hotels, by city for sample ones). TravelMate only builds the link;
+for flights (exact route, date and travellers; sample flights use a built-in list of city airports) and
+**Booking.com** for hotels (by hotel name for real hotels, by city for sample ones). TravelMate only builds the link;
 prices there are live and booking there is real, with real payment.
 
 ## Accounts and database

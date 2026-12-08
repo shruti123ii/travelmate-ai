@@ -359,11 +359,9 @@ with tab_flights:
                        "Arrives": o.get("arrival_time", ""), "Stops": o["stops"],
                        "Per person": o["price_per_person"], "Total": o["total_price"],
                        "Currency": o["currency"],
-                       "Skyscanner": links.skyscanner_flight(o, r.get("travellers")),
-                       "Google Flights": links.google_flights(o)} for o in r["options"]], hide_index=True,
-                     column_config={
-                         "Skyscanner": st.column_config.LinkColumn("Skyscanner", display_text="Open ↗"),
-                         "Google Flights": st.column_config.LinkColumn("Google Flights", display_text="Open ↗")})
+                       "Skyscanner": links.skyscanner_flight(o, r.get("travellers"))} for o in r["options"]],
+                     hide_index=True,
+                     column_config={"Skyscanner": st.column_config.LinkColumn("Skyscanner", display_text="Open ↗")})
         st.caption("⚠️ " + r["data_source"] + "  " + r.get("note", ""))
     if results:
         st.caption("🔗 " + links.EXTERNAL_NOTE)

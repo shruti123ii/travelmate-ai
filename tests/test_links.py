@@ -14,10 +14,10 @@ def test_skyscanner_uses_airport_codes_date_and_travellers():
     assert url == "https://www.skyscanner.co.in/transport/flights/pnq/cdg/261220/?adultsv2=2"
 
 
-def test_sample_flights_have_no_codes_so_only_google_flights():
-    assert links.skyscanner_flight(SAMPLE, 2) is None
-    q = parse_qs(urlparse(links.google_flights(SAMPLE)).query)["q"][0]
-    assert q == "one way flights from Pune to Paris on 2026-12-20"
+def test_sample_flights_use_the_main_airport_of_known_cities():
+    assert links.skyscanner_flight(SAMPLE, 2) == "https://www.skyscanner.co.in/transport/flights/pnq/cdg/261220/?adultsv2=2"
+    unknown = dict(SAMPLE, origin="Atlantis, Ocean")
+    assert links.skyscanner_flight(unknown, 2) is None                    # no guessing: no link at all
 
 
 def test_real_hotel_searched_by_name_sample_hotel_by_city():
@@ -31,7 +31,7 @@ def test_real_hotel_searched_by_name_sample_hotel_by_city():
 
 
 def test_missing_data_gives_no_link_instead_of_a_broken_one():
-    assert links.google_flights({"origin": "Pune"}) is None
+    assert links.skyscanner_flight({"origin": "Pune"}) is None
     assert links.booking_hotel({"rooms": 1}, "", "2026-12-20") is None
 
 
@@ -44,3 +44,8 @@ def test_trip_cards_link_safely_in_a_new_tab():
     evil = dict(SAMPLE, origin="Pune' onmouseover='alert(1)")
     html = ui.overview([{"travellers": 1, "options": [evil]}], [], budget)
     assert "onmouseover='" not in html                                    # quotes in data can't escape the link
+
+
+def test_a_bad_date_gives_no_link():
+    assert links.skyscanner_flight(dict(DUFFEL, date="soon")) is None
+    assert links.booking_hotel({"rooms": 1}, "Paris", "next week") is None
