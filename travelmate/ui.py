@@ -11,8 +11,9 @@ from travelmate import config, links
 
 ASSETS = config.PROJECT_ROOT / "assets"
 # Colour palette (meadow green, mustard cream, olive, outer space, crimson)
-MEADOW, CREAM, OLIVE, SPACE, CRIMSON = "#0D3B16", "#EAD39D", "#737F35", "#233E46", "#52110F"
-DAY_COLOURS = ["#E9A86A", "#8FD18F", "#EAD39D", "#7CC3E0", "#E58A8A", "#C9A2E8", "#C3D46E"]  # map pins, bright on a dark map
+# Ocean palette: deep ocean, sandy beige, seafoam, ocean teal, dark teal (names kept from the first theme)
+MEADOW, CREAM, OLIVE, SPACE, CRIMSON = "#0D2B45", "#DCC8AA", "#6BA7A0", "#1E5A6E", "#2F6F80"
+DAY_COLOURS = ["#E9A86A", "#8FD18F", "#DCC8AA", "#7CC3E0", "#E58A8A", "#C9A2E8", "#C3D46E"]  # map pins, bright on a dark map
 
 
 def day_colour(day: int) -> str:
@@ -23,31 +24,31 @@ ACCENT = CREAM
 # without a photo the card uses a colour gradient instead.
 DESTINATIONS = [
     {"slug": "paris", "name": "Paris", "country": "France", "query": "Paris, Ile-de-France, France",
-     "emoji": "🗼", "colors": ("#233E46", "#52110F")},
+     "emoji": "🗼", "colors": ("#1E5A6E", "#2F6F80")},
     {"slug": "goa", "name": "Goa", "country": "India", "query": "Panaji, Goa, India",
-     "emoji": "🏖️", "colors": ("#EAD39D", "#737F35")},
+     "emoji": "🏖️", "colors": ("#DCC8AA", "#6BA7A0")},
     {"slug": "manali", "name": "Manali", "country": "India", "query": "Manali, Himachal Pradesh, India",
-     "emoji": "🏔️", "colors": ("#8FA3A8", "#233E46")},
+     "emoji": "🏔️", "colors": ("#B7D4E6", "#1E5A6E")},
     {"slug": "dubai", "name": "Dubai", "country": "UAE", "query": "Dubai, United Arab Emirates",
-     "emoji": "🏜️", "colors": ("#D9B77C", "#52110F")},
+     "emoji": "🏜️", "colors": ("#DCC8AA", "#2F6F80")},
     {"slug": "bali", "name": "Bali", "country": "Indonesia", "query": "Denpasar, Bali, Indonesia",
-     "emoji": "🌴", "colors": ("#737F35", "#0D3B16")},
+     "emoji": "🌴", "colors": ("#6BA7A0", "#0D2B45")},
     {"slug": "tokyo", "name": "Tokyo", "country": "Japan", "query": "Tokyo, Japan",
-     "emoji": "🏯", "colors": ("#52110F", "#233E46")},
+     "emoji": "🏯", "colors": ("#2F6F80", "#1E5A6E")},
     {"slug": "london", "name": "London", "country": "UK", "query": "London, United Kingdom",
-     "emoji": "🎡", "colors": ("#233E46", "#0D3B16")},
+     "emoji": "🎡", "colors": ("#1E5A6E", "#0D2B45")},
     {"slug": "kerala", "name": "Kerala", "country": "India", "query": "Kochi, Kerala, India",
-     "emoji": "🛶", "colors": ("#737F35", "#233E46")},
+     "emoji": "🛶", "colors": ("#6BA7A0", "#1E5A6E")},
     {"slug": "singapore", "name": "Singapore", "country": "Singapore", "query": "Singapore",
-     "emoji": "🌆", "colors": ("#52110F", "#737F35")},
+     "emoji": "🌆", "colors": ("#2F6F80", "#6BA7A0")},
     {"slug": "jaipur", "name": "Jaipur", "country": "India", "query": "Jaipur, Rajasthan, India",
-     "emoji": "🏰", "colors": ("#D9B77C", "#52110F")},
+     "emoji": "🏰", "colors": ("#DCC8AA", "#2F6F80")},
     {"slug": "maldives", "name": "Maldives", "country": "Maldives", "query": "Male, Maldives",
-     "emoji": "🏝️", "colors": ("#8FA3A8", "#0D3B16")},
+     "emoji": "🏝️", "colors": ("#B7D4E6", "#0D2B45")},
     {"slug": "new-york", "name": "New York", "country": "USA", "query": "New York, United States",
-     "emoji": "🗽", "colors": ("#233E46", "#52110F")},
+     "emoji": "🗽", "colors": ("#1E5A6E", "#2F6F80")},
     {"slug": "rome", "name": "Rome", "country": "Italy", "query": "Rome, Lazio, Italy",
-     "emoji": "🏛️", "colors": ("#D9B77C", "#233E46")},
+     "emoji": "🏛️", "colors": ("#DCC8AA", "#1E5A6E")},
 ]
 
 
@@ -85,9 +86,9 @@ def _money(amount, currency: str) -> str:
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;500;600&display=swap');
-:root { --accent: ACCENT; --meadow: #0D3B16; --olive: #737F35; --space: #233E46; --crimson: #52110F;
-   --ink: #F6E9C6; --muted: #BDB58F; --hi: #E9C27A; --card: rgba(10,26,14,.78); --panel: rgba(10,26,14,.72);
-   --line: rgba(234,211,157,.22); --on-dark: #F6EEDC;
+:root { --accent: ACCENT; --meadow: #0D2B45; --olive: #6BA7A0; --space: #1E5A6E; --crimson: #2F6F80;
+   --ink: #E6F0F6; --muted: #B7D4E6; --hi: #DCC8AA; --card: rgba(13,43,69,.78); --panel: rgba(13,43,69,.72);
+   --line: rgba(220,200,170,.22); --on-dark: #EEF5F9;
    --display: 'Bebas Neue', 'Oswald', 'Anton', Impact, 'Arial Narrow', 'Liberation Sans Narrow', sans-serif; }
 .stApp, .stApp p, .stApp label, .stApp input, .stApp textarea, .stApp li, .stApp button { font-family: 'Poppins', 'Segoe UI', sans-serif; }
 .stApp { background: PAGE_BG; color: var(--ink); }
@@ -102,7 +103,7 @@ CSS = """
 h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-weight: 400 !important; }
 
 /* sidebar form */
-[data-testid="stSidebar"] { background: rgba(8,22,11,.94); backdrop-filter: blur(12px); border-right: 1px solid var(--line); }
+[data-testid="stSidebar"] { background: rgba(8,28,46,.94); backdrop-filter: blur(12px); border-right: 1px solid var(--line); }
 [data-testid="stSidebar"] h2 { font-size: 2rem; color: var(--ink); margin-bottom: 0; }
 .tm-side-sub { color: var(--muted); font-size: .8rem; margin: -.3rem 0 1rem; }
 [data-testid="stSidebar"] .stButton > button[kind="primary"] { background: var(--accent); color: var(--meadow) !important;
@@ -118,7 +119,7 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .tm-hero > * { position: relative; }
 .tm-nav { position: absolute !important; top: 22px; left: 50%; transform: translateX(-50%); z-index: 2;
    display: flex; align-items: center; gap: 30px; width: max-content; padding: 8px 10px 8px 20px;
-   border-radius: 999px; background: rgba(13,59,22,.45); border: 1px solid rgba(234,211,157,.35);
+   border-radius: 999px; background: rgba(13,43,69,.45); border: 1px solid rgba(220,200,170,.35);
    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .tm-logo { font-family: var(--display); font-size: 1.35rem; letter-spacing: 2px; color: #fff; }
 .tm-logo span { color: var(--accent); }
@@ -150,7 +151,7 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
    background: linear-gradient(transparent, rgba(0,0,0,.8)); color: #fff; }
 .tm-card .tm-label b { display: block; font-family: var(--display); font-size: 1.25rem; letter-spacing: 1px; font-weight: 400; }
 .tm-card .tm-label small { opacity: .8; font-size: .68rem; }
-.tm-card.tm-active { border: 2px solid var(--accent); box-shadow: 0 0 0 4px rgba(234,211,157,.25), 0 18px 40px rgba(0,0,0,.6); }
+.tm-card.tm-active { border: 2px solid var(--accent); box-shadow: 0 0 0 4px rgba(220,200,170,.25), 0 18px 40px rgba(0,0,0,.6); }
 .tm-counter { position: absolute; right: 36px; bottom: 30px; font-family: var(--display); font-size: 2.2rem; color: var(--accent); }
 .tm-counter small { font-size: 1rem; color: rgba(255,255,255,.6); }
 
@@ -159,7 +160,7 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .st-key-hero_controls [data-testid="stHorizontalBlock"] { gap: 12px; align-items: center; flex-wrap: nowrap; justify-content: center; }
 .st-key-hero_controls [data-testid="stColumn"] { width: auto !important; flex: 0 0 auto !important; min-width: 0 !important; }
 .st-key-hero_controls .stButton > button { border-radius: 999px; border: 1px solid var(--accent);
-   background: rgba(8,22,11,.55); color: var(--accent); min-height: 46px; }
+   background: rgba(8,28,46,.55); color: var(--accent); min-height: 46px; }
 .st-key-hero_controls .stButton > button:hover { background: var(--olive); color: var(--ink); }
 .st-key-hero_prev button, .st-key-hero_next button { width: 46px; padding: 0; }
 .st-key-hero_prev button p, .st-key-hero_next button p { font-size: 1.6rem !important; line-height: 1; margin-top: -3px; }
@@ -178,7 +179,7 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 
 /* source badges */
 .tm-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
-.tm-badge { border: 1px solid var(--line); background: rgba(10,26,14,.7); border-radius: 999px; padding: 5px 13px;
+.tm-badge { border: 1px solid var(--line); background: rgba(13,43,69,.7); border-radius: 999px; padding: 5px 13px;
    font-size: .75rem; color: var(--ink); }
 .tm-badge b { color: var(--hi); font-weight: 600; }
 
@@ -196,14 +197,14 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .tm-split { margin-top: 12px; font-size: .74rem; color: var(--muted); }
 .tm-split div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .tm-split b { color: var(--ink); font-weight: 600; white-space: nowrap; }
-.tm-bar { height: 8px; background: rgba(234,211,157,.15); border-radius: 99px; margin-top: 12px; overflow: hidden; }
+.tm-bar { height: 8px; background: rgba(220,200,170,.15); border-radius: 99px; margin-top: 12px; overflow: hidden; }
 .tm-bar i { display: block; height: 100%; border-radius: 99px; }
 
 /* timeline */
 .tm-day { display: grid; grid-template-columns: 120px 1fr; gap: 22px; margin-bottom: 18px; }
 .tm-daylabel b { display: block; font-family: var(--display); font-size: 2.4rem; color: var(--hi); line-height: 1; font-weight: 400; }
 .tm-daylabel span { color: var(--muted); font-size: .8rem; }
-.tm-stops { border-left: 2px solid rgba(234,211,157,.35); padding-left: 22px; }
+.tm-stops { border-left: 2px solid rgba(220,200,170,.35); padding-left: 22px; }
 .tm-stop { position: relative; padding: 9px 14px; margin-bottom: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(8px); }
 .tm-stop::before { content: ""; position: absolute; left: -30px; top: 15px; width: 12px; height: 12px;
    border-radius: 50%; background: var(--accent); border: 2px solid var(--meadow); }
@@ -229,7 +230,7 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none; }
 .st-key-answer { background: var(--card); border-radius: 18px; }
 [data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) {
-   background: rgba(10,26,14,.8) !important; border: 1px solid var(--line); }
+   background: rgba(13,43,69,.8) !important; border: 1px solid var(--line); }
 [data-testid="stAlertContentInfo"], [data-testid="stAlertContentInfo"] p, [data-testid="stAlertContentInfo"] strong {
    color: var(--ink) !important; }
 .tm-answer { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 6px 24px; }
@@ -245,9 +246,9 @@ h1, h2, h3 { font-family: var(--display) !important; letter-spacing: 1px; font-w
 
 _MOUNTAINS = "data:image/svg+xml," + quote(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'>"
-    "<path d='M0 260 L140 150 L260 230 L420 90 L560 210 L700 120 L860 240 L1000 110 L1200 220 L1200 400 L0 400Z' fill='#233E46'/>"
-    "<path d='M0 300 L180 200 L330 290 L520 170 L690 280 L850 190 L1040 300 L1200 230 L1200 400 L0 400Z' fill='#4F5A26'/>"
-    "<path d='M0 340 L220 270 L400 330 L600 260 L800 340 L1000 280 L1200 330 L1200 400 L0 400Z' fill='#0D3B16'/>"
+    "<path d='M0 260 L140 150 L260 230 L420 90 L560 210 L700 120 L860 240 L1000 110 L1200 220 L1200 400 L0 400Z' fill='#1E5A6E'/>"
+    "<path d='M0 300 L180 200 L330 290 L520 170 L690 280 L850 190 L1040 300 L1200 230 L1200 400 L0 400Z' fill='#1E5A6E'/>"
+    "<path d='M0 340 L220 270 L400 330 L600 260 L800 340 L1000 280 L1200 330 L1200 400 L0 400Z' fill='#0D2B45'/>"
     "</svg>")
 
 
@@ -258,19 +259,19 @@ def styles() -> str:
     photo = next((uri for uri in (_image_uri(ASSETS / name) for name in BACKGROUND_FILES) if uri), None)
     if photo:
         # The page shows the photo sharp; the hero is see-through glass that blurs the same photo.
-        page_bg = (f"linear-gradient(rgba(5,15,8,.35), rgba(5,15,8,.6)), url('{photo}') center / cover fixed, #0B1A0E")
-        shade = ("radial-gradient(60% 45% at 50% 38%, rgba(4,16,7,.45) 0%, rgba(4,16,7,.15) 70%), "
-                 "linear-gradient(180deg, rgba(4,16,7,.2) 0%, transparent 40%, rgba(4,16,7,.6) 100%)")
-        hero_bg, hero_blur = ("rgba(6,20,10,.08)",
+        page_bg = (f"linear-gradient(rgba(8,28,46,.35), rgba(8,28,46,.6)), url('{photo}') center / cover fixed, #0D2B45")
+        shade = ("radial-gradient(60% 45% at 50% 38%, rgba(8,28,46,.45) 0%, rgba(8,28,46,.15) 70%), "
+                 "linear-gradient(180deg, rgba(8,28,46,.2) 0%, transparent 40%, rgba(8,28,46,.6) 100%)")
+        hero_bg, hero_blur = ("rgba(8,28,46,.08)",
                               "backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15);")
     else:
-        page_bg = ("radial-gradient(1100px 600px at 90% -10%, rgba(115,127,53,.25) 0%, transparent 60%), "
-                   "radial-gradient(900px 600px at 0% 100%, rgba(35,62,70,.45) 0%, transparent 60%), #0B1A0E")
+        page_bg = ("radial-gradient(1100px 600px at 90% -10%, rgba(107,167,160,.25) 0%, transparent 60%), "
+                   "radial-gradient(900px 600px at 0% 100%, rgba(30,90,110,.45) 0%, transparent 60%), #0D2B45")
         hero_bg, hero_blur = (f"url(\"{_MOUNTAINS}\") bottom / 100% 70% no-repeat, "
-                              "radial-gradient(600px 380px at 72% 18%, rgba(234,211,157,.45) 0%, transparent 60%), "
-                              "linear-gradient(180deg, #2E5560 0%, #5E6B34 50%, #0D3B16 100%)", "")
-        shade = ("radial-gradient(70% 55% at 50% 30%, rgba(6,24,10,.55) 0%, rgba(6,24,10,.35) 60%, rgba(4,16,7,.75) 100%), "
-                 "linear-gradient(180deg, rgba(4,16,7,.35) 0%, transparent 35%, rgba(4,16,7,.85) 100%)")
+                              "radial-gradient(600px 380px at 72% 18%, rgba(220,200,170,.45) 0%, transparent 60%), "
+                              "linear-gradient(180deg, #1E5A6E 0%, #2F6F80 50%, #0D2B45 100%)", "")
+        shade = ("radial-gradient(70% 55% at 50% 30%, rgba(8,28,46,.55) 0%, rgba(8,28,46,.35) 60%, rgba(8,28,46,.75) 100%), "
+                 "linear-gradient(180deg, rgba(8,28,46,.35) 0%, transparent 35%, rgba(8,28,46,.85) 100%)")
     return (CSS.replace("ACCENT", ACCENT).replace("PAGE_BG", page_bg)
             .replace("HERO_BLUR", hero_blur).replace("HERO_SHADE", shade).replace("HERO_BG", hero_bg))
 
